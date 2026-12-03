@@ -84,6 +84,30 @@ function properx_portal_cli_send( $args, $assoc ) {
 	WP_CLI::success( sprintf( '%s%d, failed %d, already sent %d.', $prefix, $sent, $failed, $skipped ) );
 }
 
+/**
+ * wp properx-portal stripe-names [--since=YYYY-MM-DD] [--all] [--format=table|csv]
+ *
+ * Read-only: entries of the configured form whose Stripe customer is named "false", has no name, or
+ * another name than the entry, with the entry's name (includes/stripe-names.php). --all lists every one.
+ */
+function properx_portal_cli_stripe_names( $args, $assoc ) {
+	$since = isset( $assoc['since'] ) ? (string) $assoc['since'] : '2026-11-01';
+
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $since ) ) {
+		WP_CLI::error( '--since must be YYYY-MM-DD.' );
+	}
+
+	$report = properx_portal_stripe_name_report( $since, ! empty( $assoc['all'] ) );
+
+	if ( '' !== $report['error'] ) {
+		WP_CLI::error( $report['error'] );
+	}
+
+	WP_CLI::log( 'Stripe ' . $report['mode'] . ' mode, entries from ' . $since . '. Nothing is changed.' );
+	WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $report['rows'], array( 'entry_id', 'date', 'customer_id', 'stripe_name', 'entry_name', 'state' ) );
+}
+
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	WP_CLI::add_command( 'properx-portal send', 'properx_portal_cli_send' );
+	WP_CLI::add_command( 'properx-portal stripe-names', 'properx_portal_cli_stripe_names' );
 }

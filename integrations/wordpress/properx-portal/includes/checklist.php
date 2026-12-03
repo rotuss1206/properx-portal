@@ -35,6 +35,7 @@ function properx_portal_checklist_facts() {
 		'form_id'          => $form_id,
 		'form_exists'      => (bool) $form,
 		'form_has_stripe'  => is_array( $feeds ) && array() !== $feeds,
+		'feed_problems'    => $form ? properx_portal_feed_mapping_problems( json_decode( wp_json_encode( $form ), true ), properx_portal_form_feeds( $form_id ) ) : array(),
 		'stripe_installed' => function_exists( 'gf_stripe' ),
 		'stripe_mode'      => $stripe_mode,
 		'stripe_secret'    => $stripe_secret,
@@ -101,6 +102,14 @@ function properx_portal_checklist_items( array $facts ) {
 	}
 
 	$add( 'The form exists and has a Stripe feed', $facts['form_exists'] && $facts['form_has_stripe'], $form_help );
+
+	$feed_problems = (array) ( $facts['feed_problems'] ?? array() );
+
+	$add(
+		'The Stripe and User Registration feeds point to the right fields',
+		array() === $feed_problems,
+		implode( ' ', $feed_problems ) . ' Open the form\'s Settings > Stripe (or User Registration) > the feed, choose the field again and press Update Settings. Until then Stripe customers may get no name or the name "false".'
+	);
 
 	if ( ! $facts['stripe_installed'] ) {
 		$stripe_help = 'The Gravity Forms Stripe add-on is not active.';

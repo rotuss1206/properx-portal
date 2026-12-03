@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       ProPerX Portal
  * Description:       Sends paid Gravity Forms membership applications and their cancellations to the ProPerX member portal, hands "My agency" over to the portal's agency enrollment, and sends one approval email when a member is approved. Settings: Forms > Settings > ProPerX Portal.
- * Version:           2.3.0
+ * Version:           2.3.2
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            KEENEY
@@ -41,6 +41,9 @@ require_once __DIR__ . '/includes/cancellation.php';
 require_once __DIR__ . '/includes/agency-handoff.php';
 require_once __DIR__ . '/includes/apply-form.php';
 require_once __DIR__ . '/includes/form-migration.php';
+require_once __DIR__ . '/includes/feed-check.php';
+require_once __DIR__ . '/includes/stripe-names.php';
+require_once __DIR__ . '/includes/stripe-name-fix.php';
 require_once __DIR__ . '/includes/approval-email.php';
 require_once __DIR__ . '/includes/admin-page.php';
 require_once __DIR__ . '/includes/cli.php';

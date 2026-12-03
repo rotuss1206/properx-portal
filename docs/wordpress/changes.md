@@ -24,6 +24,68 @@ No secret values are written here.
 | 11 | 2026-11-20 | Health insurance enrollment deadline: December 20 for a January 1 start | Steps in "Health enrollment deadline: December 20" below. |
 | 12 | 2026-11-20 | /apply look: license copy control, struck-through price, no founding badge, "(Optional)" markers, no character counters, aligned inputs and address, payment choices as cards, no surcharge line, no jump of the payment box, Stripe Link off; the page's intro text | Plugin 2.3.0 (nothing to do beyond item 10) and one text by hand: "/apply look (plugin 2.3.0)" below. |
 | 13 | 2026-11-20 | Feeds of the duplicated form (Stripe subscription, User Registration), made by hand; do right before the first real payment test | Steps in "Feeds of the duplicated form" below. |
+| 14 | 2026-12-03 | Stripe customers named "false": plugin 2.3.2 sets the name of new customers and fixes the existing ones | Steps in "Stripe customer names (plugin 2.3.2)" below. |
+
+## Stripe customer names (plugin 2.3.2)
+
+Individual customers in live Stripe have the name "false". On live the feed is mapped correctly (checked by the
+plugin), so the mapping is not the reason. What the Stripe add-on 7.0.0 does (read in its code, run on the copy):
+
+- The name is the mapped field's value (`get_field_value()`, Payment Element: `Elements_Handler::get_subscription_data()`),
+  put through the filters `gform_addon_field_value` and `gform_stripe_field_value` (also with `_1` and `_1_5`). If it
+  ends up boolean `false`, `GF_Stripe_API::encode_objects()` sends it to Stripe as the word "false".
+- Stripe Connect changes only the secret key: with and without it the request that creates the customer is the same.
+- Without such a filter Gravity Forms 3.2.3.1 always gives text for a Name field. With a filter that returns `false`
+  for field 5 the copy shows exactly what live does (name "false", email right). What does it on live is not known.
+
+To find it: Stripe Dashboard (Live) > a customer named "false" > its events, or Developers > Logs >
+`POST /v1/customers`: the request body and its user agent say whether "false" was sent on creation and by whom.
+Then look on live for code that is not on the copy (Plugins, Code Snippets, the child theme's functions.php) with
+`gform_stripe_field_value`, `gform_addon_field_value` or `gform_stripe_customer_id`, and compare Forms > System Status
+(Gravity Forms version) with the copy's 3.2.3.1.
+
+### 1. Plugin 2.3.2
+
+Plugins > Add New > Upload Plugin > `properx-portal-2.3.2.zip` > Install Now > **Replace current with uploaded**.
+Settings are kept. From then on a new application's customer that Stripe has as "false" or without a name gets the
+entry's name, with a note on the entry. Names that are right are never touched.
+
+### 2. Stripe feed, field by field
+
+Forms > Membership Application Form > Settings > **Stripe** > "Alliance Membership Subscription Feed" > edit.
+In each drop-down choose exactly this (the list now also holds the "My agency" fields, some with the same label):
+
+| Setting | Choose | Not |
+|---|---|---|
+| Customer Information > Email | **Email address** (field 7). The list has two "Email address": choose the **second** one | the first "Email address" (the agency principal's, empty on "Just me") |
+| Customer Information > Description | **Select Your Membership Plan** (as before) | |
+| Customer Information > Name | **Name (Full)** | "First name", "Last name" (the agency principal's), "Name (First Name)" alone |
+| Customer Information > Coupon | (none) | |
+| Billing Information > Address | **Address (Street Address)** | |
+| Billing Information > Address 2 | **Address (Address Line 2)** | |
+| Billing Information > City | **Address (City)** | |
+| Billing Information > State | **Address (State / Province)** | |
+| Billing Information > Zip | **Address (ZIP / Postal Code)** | |
+| Billing Information > Country | **Address (Country)** | |
+| Setup Fee | ticked, **Credit card surcharge (2.9%)** (as before) | |
+| Conditional Logic | **Who's joining?** is **Just me** (as before) | |
+
+**Update Settings.** Back on Forms > Settings > ProPerX Portal the checklist line must be green. The same
+check runs in "Apply /apply form changes": a preview that would remove or hide a field a feed uses is refused,
+and a feed setting that is already wrong is shown in yellow.
+
+Then check the next real application: its customer in Stripe must show the applicant's name (the list in
+step 3 shows it as soon as it is wrong).
+
+### 3. Names already saved as "false"
+
+Forms > Settings > ProPerX Portal > **Stripe customer names** > Entries from (default 2026-11-01) > **List Stripe
+customer names**. This is the preview and changes nothing; "Will be set to" says what the button would do (a customer
+with another name than the entry's is listed as "(not changed)").
+
+Check the list and that it says **live mode**, tick the confirmation and press **Fix these names in Stripe**. Customers
+are read again and corrected one by one (the name only), the result is shown per row and noted on each entry; up to 50
+at a time. List again: the corrected rows are gone. Invoices Stripe already finalized keep the old name.
 
 ## Item 7: plans page blocks (mirror on production)
 
@@ -652,6 +714,9 @@ Stripe the first invoice has the "Setup fee" line and the subscription is $169/y
 | L8 | 2026-11-18 | Plugin 2.2.0 on the copy, "Send agency enrollments to the portal" on; backups of form 1 and the Membership page | Installed from `dist/properx-portal-2.2.0.zip` over 2.1.0 (settings kept) and the switch ticked. The portal's local `.env` has `AGENCY_HANDOFF_ENABLED=true`. Before any change, form 1 (with its feeds) and page 20 were exported to `docs/wordpress/backup/`. Check: a signed call with fictional data opened a new draft on step 2 (Agency Plus); the same link a second time showed "This link can't be used any more". |
 | L9 | 2026-11-19 | Form 1 changed by "Apply /apply form changes" (plugin 2.2.0), Stripe feed by hand (step 5); `local-ach-test.php`; test applications | The form changes ran three times as they grew (backups in the plugin's list); a fourth preview says "Nothing to change". Stripe feed: Setup Fee = "Credit card surcharge (2.9%)", condition "Who's joining? is Just me". `wp-content/mu-plugins/local-ach-test.php` (only when `WP_ENVIRONMENT_TYPE` is `local`) asks the Payment Element for card and bank explicitly, because the developer's Stripe test account has bank payments off in its payment method settings; production keeps the automatic methods from the client's Stripe settings. **Never on production.** Test entries 30 to 36 (fictional people, `@properx-site-check.com` and `@whitfield-insurance-check.com`): "My agency" 30 to 32 (no payment, no user); "Just me" 33 credit card ($173.90 first, $169/year), 34 debit card ($169), 35 declined card (Failed), 36 debit chosen but credit card paid (note "chose debit card, paid with credit card"); an ACH attempt stopped at Stripe's captcha and saved no entry. Test subscriptions of 33, 34 and 36 are active in the Stripe Sandbox; the portal created members for them locally. |
 | L10 | 2026-11-20 | Plugin 2.3.0 on the copy, form changes applied, deadline changed; test applications | Installed from `dist/properx-portal-2.3.0.zip` over 2.2.0 (settings kept). "Apply /apply form changes" applied 11 changes (fields 44 to 47: license number; license types as a new field 45, because the copy had lost field 17; "Other license type"; license copy); a second preview says "Nothing to change". Welcome email links left empty on the copy (no real links yet). Deadline: the six places of "Health enrollment deadline" changed through Elementor's own save; their Elementor data before the change and form 1 are in `docs/wordpress/backup/before-2.3.0/`. Test applications (fictional, `@properx-site-check.com`, test card 4242): one without license data stopped by the form's validation; entry 39 paid, its copy reached the portal's License Documents and left the site's uploads, the agent welcome reached Mailpit. |
+| L19 | 2026-12-03 | Plugin 2.3.2 on the copy; the "false" name reproduced and corrected | The plugin folder replaced with `dist/properx-portal-2.3.2.zip` (2.3.1 kept in `D:\WORK\OSPanel6\backups\properx-org.local\properx-portal-2.3.1-before-2.3.2`). A temporary must-use plugin returned `false` from `gform_stripe_field_value_1_5` (removed afterwards): entry 51, test card, fictional person, its customer was created as "false" and corrected at once, with the entry note. "Fix these names in Stripe" in the Sandbox: customers of entries 49 ("false") and 50 (no name) corrected, 48 (another name) left alone, nothing done without the confirmation; 48's own name was then put back. |
+| L18 | 2026-11-30 | Two test applications to reproduce the Stripe customer name "false" | With the dev services running (Stripe listeners to the site and the portal, queue, Mailpit), two "Just me" applications through /apply in a headless browser, test card 4242, fictional people at `@properx-site-check.com`: entry 49 filled at once, entry 50 after two submits with validation errors. Both paid, sent to the portal (members created, license copies stored). Their Stripe customers have the applicants' names; no customer of the test account is named "false". Test subscriptions active in the Stripe Sandbox; the portal members can be removed with `app:purge-test-data --domain=properx-site-check.com`. |
+| L17 | 2026-11-30 | Plugin 2.3.1 on the copy; Stripe customer names checked | The plugin folder replaced with `dist/properx-portal-2.3.1.zip` (2.3.0 kept in `D:\WORK\OSPanel6\backups\properx-org.local\properx-portal-2.3.0-before-2.3.1`). Setup checklist: the new feed line is green (Stripe feed: Name = field 5, Email = 7, Description = 28, the address, setup fee 30). "Stripe customer names" (test mode): every customer of the form's 18 paid test entries has the entry's name. The add-on's customer creation was also run in memory for entry 48 with Name mapped to 5, 36, 46, 99, a custom value and nothing, its requests stopped before leaving: the name was the full name or empty, never "false". Nothing was sent to Stripe; only GET requests were made. |
 | L16 | 2026-11-23 | Live's changed form simulated on the copy | Plugin 2.3.0 rebuilt and installed (the helper reuses live's "Resident License Number" and "Partner Code", one order and layout for the license block, Gravity Forms' next field id). "Apply /apply form changes" on form 1: 2 changes (the license number's width and row), then none. Live's export of 2026-11-23 imported twice: the original (93 changes, then none) and the duplicate "(test)" after the earlier helper (27 changes: our extra "License number" and "Partner code" removed, live's moved and renamed; then none). With the plugin's Form ID pointed at each in turn, both pages looked like form 1's at 1440 and 390 (same fields, order, rows and widths; Stripe's box stays empty there, the imports have no Stripe feed). The imported forms (no entries) and their pages were deleted and the Form ID set back to 1. |
 | L15 | 2026-11-23 | User Registration on the copy; the form after a failed submission | Form 1's User Registration feed: the "Payment Status is Processing" rule removed (Active, Paid, Pending stay; item 13, C). Plugin 2.3.0 rebuilt and installed with item 12, row 13; "Apply /apply form changes" on form 1: errors under the fields. Checked at 1440 and 390 on /apply (form 1): submitted empty, then with some fields, then complete; the license copy chosen once before the first submission. Test entries 47 and 48 paid with the test card, each sent to the portal with its license copy. |
 | L14 | 2026-11-23 | Address suggestions and the license block on the copy; live simulation | Plugin 2.3.0 rebuilt and installed: the address box no longer cuts off Google's suggestions (they show at 1440 and, full screen, at 390). "Apply /apply form changes" on form 1 (already changed): 4 changes, the license types' columns; a second run: none. A fresh import of `docs/wordpress/backup/apply-form-1.json` (as live has it, field 17 kept) took 75 changes, a second run none; its license block then looked the same as form 1's at 1440 and 390 (three per row, the state's select aligned and half width, the copy's description once). The imported forms and their draft pages were deleted afterwards. |

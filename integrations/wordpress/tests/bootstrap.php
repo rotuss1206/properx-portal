@@ -192,8 +192,8 @@ class GFAPI {
 		return array();
 	}
 
-	public static function get_feeds( $feed_ids = null, $form_id = null, $addon_slug = null ) {
-		return array();
+	public static function get_feeds( $feed_ids = null, $form_id = null, $addon_slug = null, $is_active = true ) {
+		return $GLOBALS['gf_feeds'][ $form_id ] ?? array();
 	}
 }
 
@@ -311,5 +311,8 @@ require_once $plugin . '/includes/cancellation.php';
 require_once $plugin . '/includes/agency-handoff.php';
 require_once $plugin . '/includes/apply-form.php';
 require_once $plugin . '/includes/form-migration.php';
+require_once $plugin . '/includes/feed-check.php';
+require_once $plugin . '/includes/stripe-names.php';
+require_once $plugin . '/includes/stripe-name-fix.php';
 require_once $plugin . '/includes/approval-email.php';
 require_once $plugin . '/includes/admin-page.php';

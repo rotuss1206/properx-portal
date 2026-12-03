@@ -280,5 +280,7 @@ function properx_portal_settings_page() {
 
 	properx_portal_print_form_migration( $migration );
 
+	properx_portal_print_stripe_names();
+
 	echo '</div></div>';
 }

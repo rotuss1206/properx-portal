@@ -186,13 +186,14 @@ class PluginTest extends TestCase {
 			'test_time'        => 'November 5, 2026 1:35 pm',
 			'test_message'     => '',
 			'send_enabled'     => true,
+			'feed_problems'    => array(),
 		);
 	}
 
 	public function test_a_finished_setup_is_all_green_with_no_help_text(): void {
 		$items = properx_portal_checklist_items( $this->greenFacts() );
 
-		$this->assertCount( 7, $items );
+		$this->assertCount( 8, $items );
 
 		foreach ( $items as $item ) {
 			$this->assertTrue( $item['ok'], $item['label'] );
@@ -209,16 +210,17 @@ class PluginTest extends TestCase {
 			'no form id'    => array( array( 'form_id' => 0, 'form_exists' => false ), 2, 'Enter the Form ID' ),
 			'no form'       => array( array( 'form_exists' => false ), 2, 'does not exist' ),
 			'no feed'       => array( array( 'form_has_stripe' => false ), 2, 'no Stripe feed' ),
-			'no add-on'     => array( array( 'stripe_installed' => false, 'stripe_mode' => '', 'stripe_secret' => false ), 3, 'not active' ),
-			'test mode'     => array( array( 'stripe_mode' => 'test' ), 3, 'not in Live mode' ),
-			'no signing'    => array( array( 'stripe_secret' => false ), 3, 'signing secret' ),
-			'cron not yet'  => array( array( 'cron_seen_ago' => null ), 4, 'has not run yet' ),
-			'cron disabled' => array( array( 'cron_seen_ago' => null, 'cron_disabled' => true ), 4, 'DISABLE_WP_CRON' ),
-			'cron old'      => array( array( 'cron_seen_ago' => 3 * HOUR_IN_SECONDS ), 4, 'over 2 hours' ),
-			'no test'       => array( array( 'test_state' => 'none', 'test_time' => '' ), 5, 'Press Test connection' ),
-			'stale test'    => array( array( 'test_state' => 'stale', 'test_time' => '' ), 5, 'changed since' ),
-			'failed test'   => array( array( 'test_state' => 'failed', 'test_message' => 'The portal refused the signature (401).' ), 5, 'refused the signature' ),
-			'not sending'   => array( array( 'send_enabled' => false ), 6, 'Send paid applications' ),
+			'feed mapping'  => array( array( 'feed_problems' => array( 'Stripe feed "A": Customer Information > Name points to field 99, which the form no longer has.' ) ), 3, 'field 99' ),
+			'no add-on'     => array( array( 'stripe_installed' => false, 'stripe_mode' => '', 'stripe_secret' => false ), 4, 'not active' ),
+			'test mode'     => array( array( 'stripe_mode' => 'test' ), 4, 'not in Live mode' ),
+			'no signing'    => array( array( 'stripe_secret' => false ), 4, 'signing secret' ),
+			'cron not yet'  => array( array( 'cron_seen_ago' => null ), 5, 'has not run yet' ),
+			'cron disabled' => array( array( 'cron_seen_ago' => null, 'cron_disabled' => true ), 5, 'DISABLE_WP_CRON' ),
+			'cron old'      => array( array( 'cron_seen_ago' => 3 * HOUR_IN_SECONDS ), 5, 'over 2 hours' ),
+			'no test'       => array( array( 'test_state' => 'none', 'test_time' => '' ), 6, 'Press Test connection' ),
+			'stale test'    => array( array( 'test_state' => 'stale', 'test_time' => '' ), 6, 'changed since' ),
+			'failed test'   => array( array( 'test_state' => 'failed', 'test_message' => 'The portal refused the signature (401).' ), 6, 'refused the signature' ),
+			'not sending'   => array( array( 'send_enabled' => false ), 7, 'Send paid applications' ),
 		);
 	}
 
@@ -251,16 +253,16 @@ class PluginTest extends TestCase {
 		$this->assertFalse( $view['all_ok'] );
 		$this->assertSame( array( 'This is not a local environment', 'Test connection succeeded' ), array_column( array_slice( $view['items'], 0, 2 ), 'label' ) );
 		$this->assertSame( 'Portal URL and secret are set', $view['items'][2]['label'] );
-		$this->assertCount( 7, $view['items'] );
+		$this->assertCount( 8, $view['items'] );
 	}
 
 	public function test_the_checklist_gives_the_time_of_the_test(): void {
 		$green = properx_portal_checklist_items( $this->greenFacts() );
-		$this->assertSame( 'Test connection succeeded (November 5, 2026 1:35 pm)', $green[5]['label'] );
+		$this->assertSame( 'Test connection succeeded (November 5, 2026 1:35 pm)', $green[6]['label'] );
 
 		$failed = properx_portal_checklist_items( array_merge( $this->greenFacts(), array( 'test_state' => 'failed', 'test_message' => 'Reason.' ) ) );
-		$this->assertSame( 'Test connection failed (November 5, 2026 1:35 pm)', $failed[5]['label'] );
-		$this->assertSame( 'Reason.', $failed[5]['help'] );
+		$this->assertSame( 'Test connection failed (November 5, 2026 1:35 pm)', $failed[6]['label'] );
+		$this->assertSame( 'Reason.', $failed[6]['help'] );
 	}
 
 	// Secret and connection state on the page
@@ -1605,6 +1607,400 @@ class PluginTest extends TestCase {
 
 		$this->assertDoesNotMatchRegularExpression( '/=\s*(whsec_|sk_live_|rk_live_|sk_test_|base64:|https:\/\/[a-z0-9-]+\.(keeney|properx))/i', $text );
 		$this->assertDoesNotMatchRegularExpression( '/[0-9a-f]{32,}/i', $text );
+	}
+
+	/** The live feeds as exported on 2026-11-18 (Stripe: Name 5, Email 7, Description 28, the address, setup fee 30). */
+	private function liveFeeds( array $stripe = array() ): array {
+		return array(
+			array(
+				'id'         => 2,
+				'addon_slug' => 'gravityformsstripe',
+				'is_active'  => 1,
+				'meta'       => $stripe + array(
+					'feedName'                           => 'Alliance Membership Subscription Feed',
+					'transactionType'                    => 'subscription',
+					'customerInformation_name'           => '5',
+					'customerInformation_email'          => '7',
+					'customerInformation_description'    => '28',
+					'billingInformation_address_line1'   => '11.1',
+					'billingInformation_address_line2'   => '11.2',
+					'billingInformation_address_city'    => '11.3',
+					'billingInformation_address_state'   => '11.4',
+					'billingInformation_address_zip'     => '11.5',
+					'billingInformation_address_country' => '11.6',
+					'setupFee_enabled'                   => '1',
+					'setupFee_product'                   => '30',
+				),
+			),
+			array(
+				'id'         => 1,
+				'addon_slug' => 'gravityformsuserregistration',
+				'is_active'  => 1,
+				'meta'       => array( 'feedName' => 'Create User from From', 'username' => '7', 'first_name' => '5.3', 'last_name' => '5.6', 'email' => '7' ),
+			),
+		);
+	}
+
+	public function test_the_live_feeds_fit_the_live_form_before_and_after_the_changes(): void {
+		$this->assertSame( array(), properx_portal_feed_mapping_problems( $this->liveForm(), $this->liveFeeds() ) );
+
+		$plan = properx_portal_plan_form_changes( $this->liveForm(), fn ( $id ) => false );
+
+		$this->assertSame( array(), properx_portal_feed_mapping_problems( $plan['form'], $this->liveFeeds() ) );
+		$this->assertSame( array( 'problems' => array(), 'warnings' => array() ), properx_portal_feed_review( $this->liveForm(), $plan, $this->liveFeeds() ) );
+	}
+
+	public static function brokenMappings(): array {
+		return array(
+			'missing field'  => array( array( 'customerInformation_name' => '99' ), 'Customer Information > Name points to field 99, which the form no longer has' ),
+			'missing part'   => array( array( 'customerInformation_name' => '5.7' ), 'a part the field no longer has' ),
+			'wrong kind'     => array( array( 'customerInformation_name' => '24' ), 'a consent field (expected: name or text)' ),
+			'agency field'   => array( array( 'customerInformation_name' => 'agency_first_name' ), 'shown only for "My agency"' ),
+			'not mapped'     => array( array( 'customerInformation_name' => '' ), 'Customer Information > Name is not mapped to any field' ),
+			'email property' => array( array( 'customerInformation_email' => 'ip' ), 'Customer Information > Email is set to "ip"' ),
+			'setup fee'      => array( array( 'setupFee_product' => '24' ), 'Setup Fee points to field 24' ),
+		);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'brokenMappings' )]
+	public function test_a_feed_that_points_to_the_wrong_field_is_reported( array $meta, string $message ): void {
+		$form = properx_portal_plan_form_changes( $this->liveForm(), fn ( $id ) => false )['form'];
+
+		if ( 'agency_first_name' === ( $meta['customerInformation_name'] ?? '' ) ) {
+			$meta['customerInformation_name'] = (string) $this->fieldsWith( $form, 'ppx_agency_first_name' )[0]['id'];
+		}
+
+		$problems = properx_portal_feed_mapping_problems( $form, $this->liveFeeds( $meta ) );
+
+		$this->assertCount( 1, $problems );
+		$this->assertStringContainsString( 'Stripe feed "Alliance Membership Subscription Feed"', $problems[0] );
+		$this->assertStringContainsString( $message, $problems[0] );
+	}
+
+	public function test_inactive_feeds_other_add_ons_and_a_setup_fee_that_is_off_are_not_checked(): void {
+		$feeds                                     = $this->liveFeeds( array( 'customerInformation_name' => '99', 'setupFee_enabled' => '', 'setupFee_product' => '98' ) );
+		$feeds[0]['is_active']                     = 0;
+		$feeds[]                                   = array( 'id' => 3, 'addon_slug' => 'gravityformswebhooks', 'is_active' => 1, 'meta' => array( 'requestURL' => 'https://example.test' ) );
+		$this->assertSame( array(), properx_portal_feed_mapping_problems( $this->liveForm(), $feeds ) );
+
+		$feeds[0]['is_active'] = 1;
+		$this->assertCount( 1, properx_portal_feed_mapping_problems( $this->liveForm(), $feeds ) );
+	}
+
+	public function test_a_change_that_would_remove_a_mapped_field_is_refused_and_an_old_wrong_mapping_is_a_warning(): void {
+		// The duplicate's extra "License number" (46) is removed by the changes (no entry has a value in it).
+		$form = $this->liveForm( '-duplicate' );
+		$plan = properx_portal_plan_form_changes( $form, fn ( $id ) => false );
+
+		$this->assertNull( properx_portal_feed_check_field( $plan['form'], 46 ) );
+
+		$review = properx_portal_feed_review( $form, $plan, $this->liveFeeds( array( 'customerInformation_name' => '46', 'customerInformation_description' => '99' ) ) );
+
+		$this->assertCount( 1, $review['problems'] );
+		$this->assertStringStartsWith( 'These changes would break a feed. ', $review['problems'][0] );
+		$this->assertStringContainsString( 'Name points to field 46', $review['problems'][0] );
+		$this->assertCount( 1, $review['warnings'] );
+		$this->assertStringContainsString( 'Description points to field 99', $review['warnings'][0] );
+	}
+
+	public function test_the_preview_refuses_to_apply_while_a_change_would_break_a_feed(): void {
+		$GLOBALS['gf_forms'][4] = $this->liveForm( '-duplicate' );
+		$GLOBALS['gf_feeds'][4] = $this->liveFeeds( array( 'customerInformation_name' => '46' ) );
+		$_POST                  = array( 'properx_portal_form_migration' => 'apply', 'form_id' => '4', 'confirm' => '1', '_wpnonce' => 'x' );
+
+		try {
+			$outcome = properx_portal_handle_form_migration_post();
+		} finally {
+			$_POST = array();
+			unset( $GLOBALS['gf_forms'][4], $GLOBALS['gf_feeds'][4] );
+		}
+
+		$this->assertFalse( $outcome['applied'] );
+		$this->assertStringContainsString( 'would break a feed', implode( ' ', $outcome['problems'] ) );
+	}
+
+	public function test_the_name_to_type_in_comes_from_the_entry(): void {
+		$form  = $this->liveForm();
+		$entry = array( 'id' => 7, '5.3' => 'Dana', '5.6' => 'Reyes', '7' => 'dana@example.test' );
+
+		$this->assertSame( 'Dana Reyes', properx_portal_entry_customer_name( $form, $entry, $this->liveFeeds()[0] ) );
+		// A mapping that gives nothing falls back to the form's Name field.
+		$this->assertSame( 'Dana Reyes', properx_portal_entry_customer_name( $form, $entry, $this->liveFeeds( array( 'customerInformation_name' => '99' ) )[0] ) );
+		$this->assertSame( '', properx_portal_entry_customer_name( $form, array( 'id' => 8 ), null ) );
+	}
+
+	public function test_the_name_report_lists_false_empty_and_different_names_only(): void {
+		$form    = $this->liveForm();
+		$entries = array(
+			array( 'id' => 11, 'date_created' => '2026-11-28 10:00:00', 'stripe_customer_id' => 'cus_A1', '5.3' => 'Dana', '5.6' => 'Reyes' ),
+			array( 'id' => 10, 'date_created' => '2026-11-27 10:00:00', 'stripe_customer_id' => 'cus_B2', '5.3' => 'Lee', '5.6' => 'Ortiz' ),
+			array( 'id' => 9, 'date_created' => '2026-11-26 10:00:00', 'stripe_customer_id' => 'cus_C3', '5.3' => 'Sam', '5.6' => 'Hale' ),
+			array( 'id' => 8, 'date_created' => '2026-11-25 10:00:00', 'stripe_customer_id' => 'cus_D4', '5.3' => 'Kim', '5.6' => 'Nash' ),
+			array( 'id' => 7, 'date_created' => '2026-11-24 10:00:00', 'stripe_customer_id' => 'cus_E5', '5.3' => 'Ana', '5.6' => 'Ruiz' ),
+			array( 'id' => 6, 'date_created' => '2026-11-23 10:00:00', 'stripe_customer_id' => '', '5.3' => 'No', '5.6' => 'Payment' ),
+		);
+		$stripe  = array(
+			'cus_A1' => array( 'id' => 'cus_A1', 'name' => 'false' ),
+			'cus_B2' => array( 'id' => 'cus_B2', 'name' => null ),
+			'cus_C3' => array( 'id' => 'cus_C3', 'name' => 'sam  hale' ),
+			'cus_D4' => array( 'id' => 'cus_D4', 'name' => 'Someone Else' ),
+		);
+		$asked   = array();
+		$fetch   = function ( $id ) use ( $stripe, &$asked ) {
+			$asked[] = $id;
+
+			return $stripe[ $id ] ?? null;
+		};
+
+		$rows = properx_portal_stripe_name_rows( $entries, $form, $this->liveFeeds()[0], $fetch );
+
+		$this->assertSame( array( 'cus_A1', 'cus_B2', 'cus_C3', 'cus_D4', 'cus_E5' ), $asked );
+		$this->assertSame(
+			array( array( 11, 'false', 'Dana Reyes' ), array( 10, 'empty', 'Lee Ortiz' ), array( 8, 'differs', 'Kim Nash' ), array( 7, 'not found', 'Ana Ruiz' ) ),
+			array_map( fn ( $row ) => array( $row['entry_id'], $row['state'], $row['entry_name'] ), $rows )
+		);
+		$this->assertCount( 5, properx_portal_stripe_name_rows( $entries, $form, $this->liveFeeds()[0], $fetch, true ) );
+	}
+
+	/** The Stripe add-on's API client: customers by id, every change recorded. */
+	private function stripeClient( array $customers, array $refuse = array() ) {
+		return new class( $customers, $refuse ) {
+			public array $updates = array();
+
+			public function __construct( public array $customers, private array $refuse ) {
+			}
+
+			public function make_request( $path, $data, $method, $code ) {
+				if ( 'GET' !== $method ) {
+					throw new RuntimeException( 'only reads here' );
+				}
+
+				return $this->customers[ substr( $path, strlen( 'customers/' ) ) ] ?? new WP_Error( 'No such customer' );
+			}
+
+			public function update_customer( $id, $meta ) {
+				$this->updates[] = array( $id, $meta );
+
+				if ( in_array( $id, $this->refuse, true ) ) {
+					return new WP_Error( 'Stripe text with a Name' );
+				}
+
+				$this->customers[ $id ] = array_merge( $this->customers[ $id ] ?? array(), $meta );
+
+				return (object) $this->customers[ $id ];
+			}
+		};
+	}
+
+	private function applicant( int $id, string $customer, array $change = array() ): array {
+		$entry = $change + array( 'id' => $id, 'form_id' => 1, 'status' => 'active', '5.3' => 'Dana', '5.6' => 'Reyes' );
+
+		$GLOBALS['gf_entries'][ $id ]                       = $entry;
+		$GLOBALS['entry_meta'][ $id ]['stripe_customer_id'] = $customer;
+
+		return $entry;
+	}
+
+	public static function customerNames(): array {
+		return array(
+			'the word false' => array( 'false', true ),
+			'False'          => array( ' False ', true ),
+			'boolean false'  => array( false, true ),
+			'null'           => array( null, true ),
+			'blank'          => array( '  ', true ),
+			'correct'        => array( 'Dana Reyes', false ),
+			'another name'   => array( 'Someone Else', false ),
+			'zero'           => array( '0', false ),
+			'like false'     => array( 'Falsetti', false ),
+		);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'customerNames' )]
+	public function test_only_a_missing_name_is_set_and_only_the_name( $current, bool $set ): void {
+		$api    = $this->stripeClient( array() );
+		$entry  = $this->applicant( 11, 'cus_A1' );
+		$result = properx_portal_repair_stripe_name( $api, 'cus_A1', $current, $entry, 'Dana Reyes' );
+
+		$this->assertSame( $set ? 'fixed' : 'kept', $result['status'] );
+		$this->assertSame( $set ? array( array( 'cus_A1', array( 'name' => 'Dana Reyes' ) ) ) : array(), $api->updates );
+		$this->assertCount( $set ? 1 : 0, $GLOBALS['gf_notes'][11] ?? array() );
+		$this->assertStringNotContainsString( 'Dana', json_encode( $GLOBALS['gf_notes'] ) );
+	}
+
+	public function test_no_name_on_the_entry_changes_nothing_and_a_refusal_is_noted_without_stripes_text(): void {
+		$api   = $this->stripeClient( array(), array( 'cus_B2' ) );
+		$entry = $this->applicant( 11, 'cus_B2' );
+
+		$this->assertSame( 'no_name', properx_portal_repair_stripe_name( $api, 'cus_B2', 'false', $entry, 'false' )['status'] );
+		$this->assertSame( array(), $api->updates );
+
+		$this->assertSame( 'failed', properx_portal_repair_stripe_name( $api, 'cus_B2', 'false', $entry, 'Dana Reyes' )['status'] );
+		$this->assertStringNotContainsString( 'Stripe text', json_encode( $GLOBALS['gf_notes'] ) );
+		$this->assertSame( 'error', end( $GLOBALS['gf_notes'][11] )[1] );
+	}
+
+	/** The Stripe add-on: the feed's own connected account, or the site's. */
+	private function stripeAddon( $api, bool $feed_account = false ): void {
+		eval( 'function gf_stripe() { return $GLOBALS["gf_stripe_addon"]; }' );
+
+		$GLOBALS['gf_stripe_addon'] = new class( $api, $feed_account ) {
+			public array $asked = array();
+
+			public function __construct( private $api, private bool $feed_account ) {
+			}
+
+			public function include_stripe_api( $mode = null, $settings = null ) {
+				$this->asked[] = $mode;
+
+				return $this->api;
+			}
+
+			public function is_feed_stripe_connect_enabled( $id ) {
+				return $this->feed_account;
+			}
+
+			public function get_api_mode( $settings, $id = null ) {
+				return 'live';
+			}
+
+			public function get_plugin_settings() {
+				return array();
+			}
+		};
+	}
+
+	private function applicationForm(): array {
+		$form                                           = array( 'id' => 1 ) + $this->liveForm();
+		$GLOBALS['gf_forms'][1]                         = $form;
+		$GLOBALS['gf_feeds'][1]                         = $this->liveFeeds();
+		$GLOBALS['wp_options'][ PROPERX_PORTAL_OPTION ] = array( 'form_id' => 1 );
+
+		return $form;
+	}
+
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function test_a_new_customer_named_false_is_corrected_right_after_it_is_created(): void {
+		$form  = $this->applicationForm();
+		$entry = $this->applicant( 11, 'cus_A1' );
+		$api   = $this->stripeClient( array( 'cus_A1' => array( 'id' => 'cus_A1', 'name' => 'false' ) ) );
+		$feed  = $this->liveFeeds()[0];
+		$this->stripeAddon( $api, true );
+
+		properx_portal_check_created_customer( (object) array( 'id' => 'cus_A1', 'name' => 'Dana Reyes' ), $feed, $entry, $form );
+		properx_portal_check_created_customer( new WP_Error( 'declined' ), $feed, $entry, $form );
+		properx_portal_check_created_customer( (object) array( 'id' => 'cus_A1', 'name' => 'false' ), $feed, array( 'form_id' => 9 ) + $entry, $form );
+		$this->assertSame( array(), $api->updates );
+
+		properx_portal_check_created_customer( (object) array( 'id' => 'cus_A1', 'name' => 'false' ), $feed, $entry, $form );
+		$this->assertSame( array( array( 'cus_A1', array( 'name' => 'Dana Reyes' ) ) ), $api->updates );
+		// The feed's own connected account.
+		$this->assertSame( array( 'live' ), $GLOBALS['gf_stripe_addon']->asked );
+
+		// Once the subscription started: the name is there now, nothing more happens.
+		properx_portal_check_subscription_customer( $entry, array() );
+		$this->assertCount( 1, $api->updates );
+
+		// A customer the add-on did not create, or one renamed in between.
+		$api->customers['cus_A1']['name'] = 'false';
+		properx_portal_check_subscription_customer( $entry, array() );
+		$this->assertCount( 2, $api->updates );
+	}
+
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function test_a_failing_name_check_never_stops_the_payment(): void {
+		ini_set( 'error_log', tempnam( sys_get_temp_dir(), 'ppx' ) );
+		$form  = $this->applicationForm();
+		$entry = $this->applicant( 11, 'cus_A1' );
+		$this->stripeAddon(
+			new class() {
+				public function update_customer( $id, $meta ) {
+					throw new RuntimeException( 'down' );
+				}
+
+				public function make_request( ...$args ) {
+					throw new RuntimeException( 'down' );
+				}
+			}
+		);
+
+		properx_portal_check_created_customer( (object) array( 'id' => 'cus_A1', 'name' => 'false' ), $this->liveFeeds()[0], $entry, $form );
+		properx_portal_check_subscription_customer( $entry, array() );
+		$this->assertSame( 2, substr_count( file_get_contents( ini_get( 'error_log' ) ), 'entry 11 (RuntimeException)' ) );
+	}
+
+	public function test_the_fix_reads_every_customer_again_and_changes_only_missing_names(): void {
+		$form = array( 'id' => 1 ) + $this->liveForm();
+		$api  = $this->stripeClient(
+			array(
+				'cus_A1' => array( 'name' => 'false' ),
+				'cus_B2' => array( 'name' => null ),
+				'cus_C3' => array( 'name' => 'Named Meanwhile' ),
+				'cus_D4' => array( 'deleted' => true ),
+				'cus_F6' => array( 'name' => 'false' ),
+				'cus_G7' => array( 'name' => 'false' ),
+				'cus_H8' => array( 'name' => 'false' ),
+			),
+			array( 'cus_F6' )
+		);
+
+		foreach ( array( 11 => 'cus_A1', 10 => 'cus_B2', 9 => 'cus_C3', 8 => 'cus_D4', 7 => 'cus_E5', 6 => 'cus_F6' ) as $id => $customer ) {
+			$this->applicant( $id, $customer );
+		}
+
+		$this->applicant( 5, 'cus_G7', array( 'form_id' => 2 ) );
+		$this->applicant( 4, 'cus_H8', array( 'status' => 'trash' ) );
+
+		$results = properx_portal_fix_stripe_names( array( 11, 11, 10, 9, 8, 7, 6, 5, 4, 999 ), $form, $this->liveFeeds()[0], $api );
+
+		$this->assertSame(
+			array( 11 => 'fixed', 10 => 'fixed', 9 => 'kept', 8 => 'failed', 7 => 'failed', 6 => 'failed', 5 => 'skipped', 4 => 'skipped', 999 => 'skipped' ),
+			array_column( $results, 'status', 'entry_id' )
+		);
+		$this->assertSame( array( 'cus_A1', 'cus_B2', 'cus_F6' ), array_column( $api->updates, 0 ) );
+		$this->assertSame( array( array( 'name' => 'Dana Reyes' ) ), array_values( array_unique( array_column( $api->updates, 1 ), SORT_REGULAR ) ) );
+		$this->assertSame( 'Named Meanwhile', $api->customers['cus_C3']['name'] );
+		$this->assertArrayNotHasKey( 9, $GLOBALS['gf_notes'] );
+	}
+
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function test_the_fix_needs_the_confirmation_and_the_previewed_stripe_mode(): void {
+		$this->applicationForm();
+		$this->applicant( 11, 'cus_A1' );
+		$api = $this->stripeClient( array( 'cus_A1' => array( 'name' => 'false' ) ) );
+		$this->stripeAddon( $api );
+
+		$_POST = array( 'entries' => array( '11' ), 'mode' => 'live' );
+		$this->assertStringContainsString( 'tick the confirmation', properx_portal_handle_stripe_name_fix()['error'] );
+
+		$_POST['confirm'] = '1';
+		$_POST['mode']    = 'test';
+		$this->assertStringContainsString( 'mode changed', properx_portal_handle_stripe_name_fix()['error'] );
+		$this->assertSame( array(), $api->updates );
+
+		$_POST['mode'] = 'live';
+		$this->assertSame( array( 'fixed' ), array_column( properx_portal_handle_stripe_name_fix()['results'], 'status' ) );
+		$this->assertCount( 1, $api->updates );
+	}
+
+	public function test_the_preview_offers_only_the_rows_it_would_change(): void {
+		$row  = fn ( $id, $state, $name ) => array( 'entry_id' => $id, 'state' => $state, 'entry_name' => $name );
+		$rows = array( $row( 1, 'false', 'Dana Reyes' ), $row( 2, 'empty', 'Lee Ortiz' ), $row( 3, 'differs', 'Kim Nash' ), $row( 4, 'not found', 'Ana Ruiz' ), $row( 5, 'false', '' ) );
+
+		ob_start();
+		properx_portal_print_stripe_name_fix_form( array( 'rows' => $rows, 'mode' => 'live' ), '2026-11-01' );
+		$html = ob_get_clean();
+
+		preg_match_all( '/name="entries\[\]" value="(\d+)"/', $html, $found );
+		$this->assertSame( array( '1', '2' ), $found[1] );
+		$this->assertStringContainsString( 'Change the name of 2 customer(s) in Stripe (live mode)', $html );
+	}
+
+	public function test_the_name_report_never_writes_to_stripe(): void {
+		$code = file_get_contents( dirname( __DIR__ ) . '/properx-portal/includes/stripe-names.php' );
+
+		$this->assertSame( 1, substr_count( $code, 'make_request(' ) );
+		$this->assertStringContainsString( "array(), 'GET', 200 )", $code );
+		$this->assertDoesNotMatchRegularExpression( '/update_customer|\'POST\'|wp_remote_post/', $code );
 	}
 }
 

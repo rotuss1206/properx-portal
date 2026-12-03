@@ -923,6 +923,26 @@ function properx_portal_plan_license_fields( array $fields, $joining_id, array &
 }
 
 /**
+ * The feeds against the form before and after the change: a mapping the change would break stops it
+ * (problems); one that is already wrong is shown, to be fixed by hand in the feed (warnings).
+ *
+ * @param array<string, mixed>                                                    $form
+ * @param array{form: array<string, mixed>, changes: list<string>, problems: list<string>} $plan
+ * @param list<array<string, mixed>>                                              $feeds
+ * @return array{problems: list<string>, warnings: list<string>}
+ */
+function properx_portal_feed_review( array $form, array $plan, array $feeds ) {
+	$before = properx_portal_feed_mapping_problems( $form, $feeds );
+	$after  = array() === $plan['problems'] ? properx_portal_feed_mapping_problems( $plan['form'], $feeds ) : $before;
+	$broken = array_values( array_diff( $after, $before ) );
+
+	return array(
+		'problems' => array_map( fn ( $problem ) => 'These changes would break a feed. ' . $problem . ' Nothing was changed.', $broken ),
+		'warnings' => array_map( fn ( $problem ) => $problem . ' Fix it in the form\'s Settings > feed (the plugin never changes feeds).', array_values( array_intersect( $after, $before ) ) ),
+	);
+}
+
+/**
  * The form as Gravity Forms exports it (Forms > Import/Export), for a backup.
  */
 function properx_portal_form_export_json( $form ) {
@@ -967,7 +987,7 @@ function properx_portal_form_as_array( $form_id ) {
  * @return array{form_id: int, changes: list<string>, problems: list<string>, applied: bool, backup: string, message: string}
  */
 function properx_portal_handle_form_migration_post() {
-	$outcome = array( 'form_id' => properx_portal_form_id(), 'changes' => array(), 'problems' => array(), 'applied' => false, 'backup' => '', 'message' => '' );
+	$outcome = array( 'form_id' => properx_portal_form_id(), 'changes' => array(), 'problems' => array(), 'warnings' => array(), 'applied' => false, 'backup' => '', 'message' => '' );
 
 	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['properx_portal_form_migration'] ) ) {
 		return $outcome;
@@ -985,12 +1005,14 @@ function properx_portal_handle_form_migration_post() {
 		return $outcome;
 	}
 
-	$plan = properx_portal_plan_form_changes( $form );
+	$plan  = properx_portal_plan_form_changes( $form );
+	$feeds = properx_portal_feed_review( $form, $plan, properx_portal_form_feeds( $form_id ) );
 
 	$outcome['changes']  = $plan['changes'];
-	$outcome['problems'] = $plan['problems'];
+	$outcome['problems'] = array_merge( $plan['problems'], $feeds['problems'] );
+	$outcome['warnings'] = $feeds['warnings'];
 
-	if ( 'apply' !== ( $_POST['properx_portal_form_migration'] ?? '' ) || array() !== $plan['problems'] ) {
+	if ( 'apply' !== ( $_POST['properx_portal_form_migration'] ?? '' ) || array() !== $outcome['problems'] ) {
 		return $outcome;
 	}
 
@@ -1072,6 +1094,10 @@ function properx_portal_print_form_migration( array $outcome ) {
 
 	foreach ( $outcome['problems'] as $problem ) {
 		echo '<div class="alert error inline" role="alert"><p>' . esc_html( $problem ) . '</p></div>';
+	}
+
+	foreach ( (array) ( $outcome['warnings'] ?? array() ) as $warning ) {
+		echo '<div class="alert warning inline" role="status"><p>' . esc_html( $warning ) . '</p></div>';
 	}
 
 	if ( '' !== $outcome['message'] ) {
