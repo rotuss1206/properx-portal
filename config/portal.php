@@ -254,6 +254,10 @@ return [
     'registration' => [
         // Off (404) unless enabled: the payment on screen 6 is still a placeholder.
         'enabled' => (bool) env('AGENCY_ENROLLMENT_ENABLED', false),
+        // The wizard's new look (Figma "Properx-Membership", docs/agency/wizard-redesign-plan.md): the same
+        // component, rules and payment flow with the views in livewire/agency-registration-v2. Off: the
+        // current views.
+        'wizard_v2' => (bool) env('AGENCY_WIZARD_V2', false),
         'individual_url' => env('INDIVIDUAL_MEMBERSHIP_URL'),
         'draft_days' => 30,
         // Linked from the first consent on screen 6; the pages of properx.org unless set.

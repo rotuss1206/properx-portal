@@ -174,7 +174,9 @@ final class PeopleCsv
             'first_name' => $values['first_name'],
             'last_name' => $values['last_name'],
             'email' => $values['email'],
-            'npn' => $values['npn'],
+            // "1234 5678" and "1234-5678" are the NPN 12345678 (as the form's field takes them); anything
+            // else is left for the form's rules.
+            'npn' => preg_match('/^[\d\s.-]+$/', $values['npn']) ? (string) preg_replace('/\D/', '', $values['npn']) : $values['npn'],
             'license_state' => $state,
             'license_number' => $values['license_number'],
             'license_types' => ($license = LicenseTypes::fromText($values['license_type']))['types'],

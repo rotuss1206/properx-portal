@@ -1347,9 +1347,9 @@ class AgencyRegistrationWizardTest extends TestCase
 
     public function test_a_valid_csv_adds_everyone_with_the_same_rules_as_the_form(): void
     {
-        // Byte order mark, friendly spellings, state names, a column order of its own, blank lines.
+        // Byte order mark, friendly spellings, state names, an NPN with a dash, a column order of its own, blank lines.
         $csv = "\xEF\xBB\xBF".'Email,First Name,Last Name,Type,NPN,State,License #,License Types'."\r\n"
-            ."Marcus@LoneStarBenefits.example,Marcus,Reyes,Licensed producer,20304050,texas,tx-2002,life\r\n"
+            ."Marcus@LoneStarBenefits.example,Marcus,Reyes,Licensed producer,2030-4050,texas,tx-2002,life\r\n"
             ."\r\n"
             ."priya@lonestarbenefits.example,Priya,Nair,employee,99999999,CA,X-1,Health\r\n"
             ."\"owen@lonestarbenefits.example\",\"Owen, Jr.\",Brooks,producer,,OK,OK 445,\"Health; Pet insurance\"\r\n";

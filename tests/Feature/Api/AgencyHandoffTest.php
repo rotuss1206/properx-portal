@@ -140,6 +140,19 @@ class AgencyHandoffTest extends TestCase
             ->assertSet('principal.mobile_phone', '(330) 555-0188');
     }
 
+    public function test_the_new_look_keeps_the_tier_from_the_sites_headcount(): void
+    {
+        config(['portal.registration.wizard_v2' => true]);
+
+        foreach (['2-9' => 'agency_2to9', '10-49' => 'agency_10to49', '50+' => 'agency_50plus'] as $headcount => $tier) {
+            session()->forget(Wizard::SESSION_KEY);
+            $url = $this->send($this->payload(['headcount' => $headcount, 'email' => "dana.{$tier}@whitfieldinsurance.example"]))->assertOk()->json('url');
+            $this->get($url)->assertRedirect(route('join.agency'));
+
+            Livewire::test(Wizard::class)->assertSet('step', 2)->assertSet('tier.tier', $tier);
+        }
+    }
+
     public function test_the_link_works_once(): void
     {
         $url = $this->send($this->payload())->json('url');

@@ -43,6 +43,7 @@
         <env name="CERTIFICATE_SECOND_SIGNATORY_TITLE" value=""/>
         <env name="CERTIFICATE_SIGNATURE_IMAGE" value=""/>
         <env name="AGENCY_ENROLLMENT_ENABLED" value="false"/>
+        <env name="AGENCY_WIZARD_V2" value="false"/>
         <env name="INTAKE_ENABLED" value="false"/>
         <env name="WP_INTAKE_SECRET" value=""/>
         <env name="STRIPE_SECRET" value=""/>

@@ -40,6 +40,10 @@ return [
     'founding_cutoff' => '2027-01-01 00:00:00',
     'founding_cutoff_timezone' => 'America/New_York',
 
+    // The 2027 group health plan takes no more enrollments after this moment (in the founding cutoff's
+    // time zone); from then on the enrollment wizard says so (App\Support\HealthEnrollment). Display only.
+    'health_enrollment_closes_at' => env('AGENCY_HEALTH_ENROLLMENT_CLOSES_AT') ?: '2026-12-20 23:59:59',
+
     // With a valid MGA/FMO partner code (client's rule): Agency and Agency Plus (2-49) are one tier at
     // $149, Agency Enterprise (50+) is $129. The lower of this and the tier rate applies (no stacking).
     'partner_rates' => [

@@ -27,7 +27,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -42,7 +41,6 @@ use Throwable;
  * summary and takes the four consents (each one's time is kept); the payment itself is still a
  * placeholder. From screen 3 on, "Save and continue later" emails the principal a one-time link.
  */
-#[Layout('join.layout')]
 #[Title('Enroll your agency')]
 class Wizard extends Component
 {
@@ -134,6 +132,20 @@ class Wizard extends Component
 
     public bool $saveLaterSent = false;
 
+    /** The new look's "Add person" panel on screen 5 (only whether it is shown; the list's rules are ManagesPeopleList's). */
+    public bool $personFormOpen = false;
+
+    /** Screen 6 in the new look (decision D3): how the agency pays, card or bank account; the Payment Element follows it. */
+    public string $payWith = self::PAY_CARD;
+
+    public const PAY_CARD = 'card';
+
+    public const PAY_BANK = 'us_bank_account';
+
+    /** The partner code came with the link (?code=): the new look says "Applied from your partner link". */
+    #[Locked]
+    public bool $partnerFromLink = false;
+
     /**
      * Every request, the page and each Livewire round trip: a 404 while enrollment is off
      * (AGENCY_ENROLLMENT_ENABLED).
@@ -177,6 +189,13 @@ class Wizard extends Component
             // A partner link opens "Who's joining?" with its code, also over an enrollment this browser
             // saved on a later screen: its answers stay, and Continue goes on from here.
             $this->step = 1;
+
+            // The new look, as its partner frame: a partner link is for agencies, so "My agency" is chosen
+            // (a choice already made stays). The code is checked as always.
+            if (config('portal.registration.wizard_v2')) {
+                $this->partnerFromLink = true;
+                $this->membership->type = $this->membership->type !== '' ? $this->membership->type : MembershipForm::AGENCY;
+            }
         }
 
         // "My agency" on the marketing site: /join/agency?tier=agency-plus opens on the tier screen.
@@ -504,6 +523,19 @@ class Wizard extends Component
      */
     public function updated(string $property): void
     {
+        if ($property === 'membership.partner_code') {
+            $this->partnerFromLink = false;
+        }
+
+        // Card or bank account (D3): another kind of payment method, so the details are read again.
+        if ($property === 'payWith') {
+            $this->payWith = $this->payWith === self::PAY_BANK ? self::PAY_BANK : self::PAY_CARD;
+            $this->checkout = [];
+            $this->paymentMessage = '';
+
+            return;
+        }
+
         $key = Str::after($property, 'review.');
 
         if ($this->step !== 6 || ! str_starts_with($property, 'review.') || ! array_key_exists($key, ReviewForm::CONSENTS)) {
@@ -525,15 +557,21 @@ class Wizard extends Component
      * Screen 6, "Review payment": Stripe.js turned the Payment Element into a confirmation token;
      * what it says about the payment method decides the surcharge (credit cards only), shown
      * before anything is charged. The amounts are the server's own (Agency spec 4, 6).
+     * $detecting: the new look reads a card as soon as its details are complete (decision D3), before
+     * the consents are given; nothing is charged here, and paying checks the consents as before.
      */
-    public function preparePayment(string $confirmationToken): void
+    public function preparePayment(string $confirmationToken, bool $detecting = false): void
     {
         if (! $this->paymentOpen()) {
             return;
         }
 
-        $this->paymentMessage = '';
-        $this->review->validate();
+        // A reading in the background keeps the last payment's message (a declined card) on the page;
+        // the next Pay clears it.
+        if (! $detecting) {
+            $this->paymentMessage = '';
+            $this->review->validate();
+        }
 
         if ($this->quote === null || $this->licenseCopiesBlockPayment()) {
             return;
@@ -560,7 +598,9 @@ class Wizard extends Component
             'total' => $quote->total,
         ];
 
-        $this->focus('payment-total');
+        if (! $detecting) {
+            $this->focus('payment-total');
+        }
     }
 
     /**
@@ -826,6 +866,26 @@ class Wizard extends Component
         return ['producers' => $this->people->headcount() - $employees, 'employees' => $employees];
     }
 
+    /**
+     * Shows the new look's "Add a person" panel (screen 5). It also shows itself while a person is being
+     * edited, fixed or typed in.
+     */
+    public function openPersonForm(): void
+    {
+        $this->personFormOpen = true;
+        $this->focus('people-entry-first_name');
+    }
+
+    /**
+     * "Cancel" in the new look's panel: empties the form as clearPerson() does, and hides the panel.
+     */
+    public function closePersonForm(): void
+    {
+        $this->clearPerson();
+        $this->personFormOpen = false;
+        $this->focus('people-add');
+    }
+
     public function openSaveLater(): void
     {
         if ($this->step < 3) {
@@ -917,18 +977,24 @@ class Wizard extends Component
     public function render(): View
     {
         if ($this->enrolledAgencyId !== null) {
-            return view('livewire.agency-registration.enrolled', [
+            return $this->page('enrolled', [
                 'enrolled' => Agency::query()->with(['members' => fn ($query) => $query->with('user')->orderByRaw("agency_role = 'principal' desc")->orderBy('id')])->find($this->enrolledAgencyId),
             ]);
         }
 
         if ($this->processing()) {
-            return view('livewire.agency-registration.processing', [
+            return $this->page('processing', [
                 'payment' => (array) ($this->draft()?->data['payment'] ?? []),
             ]);
         }
 
-        return view('livewire.agency-registration.wizard', [
+        // The new look opens screen 2 with the first card chosen (Agency, or "Agency & Agency Plus"
+        // with a partner code) when nothing chose a tier yet (/apply and ?tier= do).
+        if ($this->step === 2 && $this->tier->tier === '' && config('portal.registration.wizard_v2')) {
+            $this->tier->tier = AgencyTier::Agency->value;
+        }
+
+        return $this->page('wizard', [
             'steps' => self::STEPS,
             'individualUrl' => config('portal.registration.individual_url'),
             'agencyTypes' => collect(AgencyType::cases())->mapWithKeys(fn (AgencyType $type) => [$type->value => $type->label()])->all(),
@@ -944,6 +1010,21 @@ class Wizard extends Component
             'surchargeApplies' => app(AgencyPricingService::class)->surchargeApplies($this->payerState()),
             'stripeKey' => config('services.stripe.key'),
         ]);
+    }
+
+    /**
+     * One of the wizard's views with its page layout: the new look (livewire/agency-registration-v2,
+     * join/layout-v2) while portal.registration.wizard_v2 is on, else the current one. Same data either
+     * way; a V2 view only draws it differently.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function page(string $name, array $data): View
+    {
+        $v2 = (bool) config('portal.registration.wizard_v2');
+
+        return view(($v2 ? 'livewire.agency-registration-v2.' : 'livewire.agency-registration.').$name, $data)
+            ->layout($v2 ? 'join.layout-v2' : 'join.layout');
     }
 
     private function form(): ?StepForm

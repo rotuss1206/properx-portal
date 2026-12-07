@@ -194,4 +194,48 @@
     <path d="M9 9H9.01"/>
     <path d="M15 15H15.01"/>
   </symbol>
+  <!-- Agency enrollment wizard, new look (docs/agency/screens/icons, docs/agency/figma-assets): sizes and
+       strokes as in the design, drawn in the colour of the text around them. -->
+  <symbol id="join-mail" viewBox="0 0 16 16">
+    <rect x="2" y="3.5" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <path d="M2.5 4.5L8 8.75L13.5 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-check" viewBox="0 0 16 16">
+    <path d="M3.333 8L6.667 11.333L12.667 4.667" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-plus" viewBox="0 0 18 18">
+    <path d="M9 3.75V14.25M3.75 9H14.25" stroke-width="1.875" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-upload" viewBox="0 0 18 18">
+    <path d="M9 12V3M12.75 6.75L9 3L5.25 6.75M3 12V15H15V12" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-trash" viewBox="0 0 18 18">
+    <path d="M3 5.25H15M6.75 5.25V3H11.25V5.25M4.5 5.25L5.25 15H12.75L13.5 5.25" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-chevron" viewBox="0 0 16 16">
+    <path d="M4 6L8 10L12 6" stroke-width="1.333" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-alert" viewBox="0 0 16 16">
+    <path d="M14 8C14 11.314 11.314 14 8 14C4.686 14 2 11.314 2 8C2 4.686 4.686 2 8 2C11.314 2 14 4.686 14 8Z" stroke-width="1.667" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 4.667V8.667M8 11.333V11.667" stroke-width="1.667" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-attention" viewBox="0 0 20 20">
+    <path d="M10 8.333V11.667M10 14.167V14.583M10 2.5L18.333 16.667H1.667L10 2.5Z" stroke-width="2.083" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-file" viewBox="0 0 18 18">
+    <path d="M4.5 1.5H10.5L14.25 5.25V16.5H4.5V1.5Z" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M10.5 1.5V5.25H14.25" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-external" viewBox="0 0 14 14">
+    <path d="M11.667 5.833V2.333H8.167M11.667 2.333L6.417 7.583M10.5 8.167V11.667H2.333V3.5H5.833" stroke-width="1.458" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-people" viewBox="0 0 18 18">
+    <path d="M2.25 15C2.25 12.375 4.125 10.5 6.75 10.5C9.375 10.5 11.25 12.375 11.25 15M12 3.375C13.125 3.75 13.875 4.65 13.875 5.625C13.875 6.6 13.125 7.5 12 7.875M13.5 10.875C15 11.475 15.75 12.9 15.75 15M6.75 8.25C8.25 8.25 9.375 7.125 9.375 5.625C9.375 4.125 8.25 3 6.75 3C5.25 3 4.125 4.125 4.125 5.625C4.125 7.125 5.25 8.25 6.75 8.25Z" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-billing" viewBox="0 0 18 18">
+    <path d="M2.25 7.5H15.75M5.25 11.25H8.25M2.25 4.5H15.75V13.5H2.25V4.5Z" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="join-edit" viewBox="0 0 18 18">
+    <path d="M10.5 4.5L13.5 7.5M3 15L3.75 11.25L12 3L15 6L6.75 14.25L3 15Z" stroke-width="1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
 </svg>
