@@ -36,6 +36,8 @@ class ContinueEnrollmentController extends Controller
 
         $request->session()->regenerate();
         $request->session()->put(Wizard::SESSION_KEY, $draft->getKey());
+        // For the next page only: the new look says "Welcome back" (nothing is stored).
+        $request->session()->flash(Wizard::WELCOME_BACK_KEY, true);
 
         return redirect()->route('join.agency');
     }

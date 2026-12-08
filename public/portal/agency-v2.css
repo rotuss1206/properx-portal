@@ -1,0 +1,145 @@
+/*
+ * My agency and Add people in the enrollment's new look (AGENCY_WIZARD_V2; Figma "Agency dashboard": 12:2, 12:232,
+ * 12:499, 13:2), inside the member area's shell. Builds on join-v2.css (fonts, tokens, buttons, fields, badges,
+ * notices); everything here sits under .pav2.
+ *
+ * Sections: page, cards, people table, billing and profile, dialogs, add people, small screens.
+ */
+
+/* Page */
+.pav2 { font-family: var(--jv2-sans); color: var(--jv2-text); }
+.pav2-page { display: flex; flex-direction: column; gap: 20px; }
+.pav2 a.jv2-btn-outline { color: var(--jv2-navy); text-decoration: none; }
+.pav2 .jv2-notice { margin: 0; }
+/* The pages space their sections with gaps; join-v2.css's margin between neighbouring sections is not needed. */
+.pav2 .jv2-section + .jv2-section, .pav2 .jv2-section + .jv2-problems, .pav2 .jv2-problems + .jv2-section { margin-top: 0; }
+.pav2-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.pav2 h2.pav2-agency { font: 600 18px/27px var(--jv2-sans); color: var(--jv2-navy); }
+.pav2-plan { font-size: 13px; }
+.jv2-badge-danger { background: var(--jv2-danger-bg); color: var(--jv2-danger-ink); }
+.pav2 .jv2-badge .icon-16 { width: 16px; height: 16px; }
+
+/* Cards */
+.pav2-card { padding: 22px 20px 24px; border: 1px solid var(--jv2-line-row); }
+.pav2 .pav2-card h2 { font: 700 22px/33px var(--jv2-heading); color: var(--jv2-navy); }
+.pav2-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pav2-count { font: 500 16px/24px var(--jv2-sans); color: var(--jv2-muted); }
+.pav2-add { min-height: 42px; padding: 8px 20px; }
+
+/* People: chips, search and the table (Figma 12:2) */
+.pav2-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 18px 0 6px; }
+.pav2 .ppx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pav2 .ppx-chips__chip { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1.5px solid var(--jv2-line-outline);
+                         border-radius: var(--jv2-radius-pill); background: var(--jv2-white); color: var(--jv2-navy);
+                         font: 500 14px/21px var(--jv2-sans); text-decoration: none; }
+.pav2 .ppx-chips__chip.is-active { border-color: var(--jv2-navy); background: var(--jv2-navy); color: var(--jv2-white); font-weight: 600; }
+.pav2 .ppx-chips__chip:hover:not(.is-active) { background: var(--jv2-soft); }
+.pav2-search { flex: 0 1 260px; }
+.pav2-search .jv2-input { min-height: 40px; padding: 8px 13px; }
+.pav2-list { min-width: 0; }
+.pav2-empty { margin: 16px 0 0; color: var(--jv2-muted); }
+
+.pav2-table { width: calc(100% + 40px); margin: 0 -20px; border-collapse: collapse; }
+.pav2-table th { padding: 12px 10px 10px; background: var(--jv2-soft); border-bottom: 1px solid var(--jv2-line-row);
+                 font: 500 13px/19.5px var(--jv2-sans); color: var(--jv2-muted); text-align: left; white-space: nowrap; }
+.pav2-table td { padding: 13px 10px; border-top: 1px solid var(--jv2-line-row); vertical-align: middle; font-size: 15px; line-height: 22.5px; color: var(--jv2-ink); }
+.pav2-table th:first-child, .pav2-table td:first-child { padding-left: 20px; }
+.pav2-table th:last-child, .pav2-table td:last-child { padding-right: 20px; }
+.pav2-table tbody tr:first-child td { border-top: 0; }
+.pav2-table .pav2-cell-actions { text-align: right; }
+.pav2-name { font-weight: 600; color: var(--jv2-ink); }
+.pav2-cell-name .jv2-badge-navy { margin-left: 6px; min-height: 22px; padding: 1px 8px; vertical-align: 1px; }
+.pav2-email { display: block; font-size: 13px; line-height: 19.5px; color: var(--jv2-muted); overflow-wrap: anywhere; }
+.pav2-sub { margin-top: 4px; margin-right: 4px; min-height: 22px; padding: 1px 9px; font-size: 12px; line-height: 18px; }
+.pav2-reason { display: block; max-width: 260px; margin-top: 4px; font-size: 13px; line-height: 19.5px; color: var(--jv2-amber-ink); }
+.pav2-muted { font-size: 13px; color: var(--jv2-muted); }
+.pav2-m-label { display: none; }
+.pav2-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.pav2-actions form { margin: 0; }
+.pav2-btn-row { display: inline-flex; align-items: center; min-height: 38px; padding: 7px 13px; border: 1px solid var(--jv2-line-input); border-radius: 8px;
+                background: var(--jv2-white); font: 500 15px/22.5px var(--jv2-sans); color: var(--jv2-text); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.pav2 a.pav2-btn-row { color: var(--jv2-text); text-decoration: none; }
+.pav2-btn-row:hover { border-color: var(--jv2-navy); color: var(--jv2-navy); }
+
+/* Billing and agency profile (Figma 13:2) */
+.pav2-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1280px) { .pav2-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.pav2-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin: 14px 0 16px; }
+.pav2-facts dt { font-size: 14px; line-height: 21px; color: var(--jv2-muted); }
+.pav2-facts dd { margin: 2px 0 0; font: 600 16px/24px var(--jv2-sans); color: var(--jv2-ink); }
+.pav2-rate-badge { min-height: 22px; margin-left: 4px; padding: 1px 8px; background: var(--jv2-amber-bg); color: var(--jv2-amber-ink); font-size: 12px; line-height: 18px; }
+.pav2-method { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-bottom: 12px; padding: 14px;
+               border-radius: var(--jv2-radius-box); background: var(--jv2-grey-bg); }
+.pav2-method p { margin: 0; }
+.pav2-method-label { font-size: 14px; line-height: 21px; color: var(--jv2-muted); }
+.pav2-method-text { font: 600 15px/22.5px var(--jv2-sans); color: var(--jv2-ink); }
+.pav2-form { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.pav2-form-errors { margin-top: 14px !important; }
+.pav2-form .jv2-actions { margin-top: 4px; }
+.pav2-static { margin: 0; padding: 11px 0 0; font-size: 15px; line-height: 22.5px; color: var(--jv2-ink); }
+.pav2-address { gap: 12px; }
+.pav2-address > legend { margin-bottom: 4px; padding: 0; }
+.pav2-mailing-toggle .jv2-check label { font-weight: 600; color: var(--jv2-navy); }
+/* The mailing fields are read only while the box is unticked; ticked, they go out of the way (no script). */
+.pav2-mailing-toggle:has(input[type=checkbox]:checked) + .pav2-mailing { display: none; }
+
+/* Dialogs: remove (Figma 12:499) and confirm and pay (12:232) */
+.pav2-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 80px 20px 20px;
+                 background: rgba(14, 15, 18, .45); overflow-y: auto; }
+.pav2-dialog { width: 100%; max-width: 520px; border-radius: var(--jv2-radius-card); background: var(--jv2-white); box-shadow: 0 24px 48px rgba(14, 15, 18, .25); }
+.pav2-dialog.is-wide { max-width: 640px; }
+.pav2-dialog form { margin: 0; }
+.pav2-dialog-body { display: flex; flex-direction: column; gap: 12px; padding: 24px 22px 20px; }
+.pav2-dialog-body p { margin: 0; font-size: 15px; line-height: 22.5px; color: var(--jv2-text); }
+.pav2 .pav2-dialog h2 { font: 700 22px/30px var(--jv2-heading); color: var(--jv2-navy); }
+.pav2-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px 16px; border-bottom: 1px solid var(--jv2-line-row); }
+.pav2-dialog .pav2-dialog-small { font-size: 14px; line-height: 21px; }
+.pav2-dialog-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 28px; padding: 16px 22px; border-top: 1px solid var(--jv2-line-row); }
+.pav2-btn-danger { background: #a3231b; border-color: #a3231b; color: var(--jv2-white); }
+.pav2-btn-danger:hover { background: #8a1d16; border-color: #8a1d16; }
+.pav2-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+              background: var(--jv2-grey-bg); color: var(--jv2-ink); font: 500 18px/1 var(--jv2-sans); cursor: pointer; }
+.pav2-lines { margin: 0; padding: 4px 16px; border: 1px solid var(--jv2-line-box); border-radius: var(--jv2-radius-box); }
+.pav2-lines div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; font-size: 15px; line-height: 22.5px; }
+.pav2-lines dt { color: var(--jv2-text); }
+.pav2-lines dd { margin: 0; color: var(--jv2-ink); white-space: nowrap; }
+.pav2-lines .is-total { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--jv2-line-box); font: 700 17px/25.5px var(--jv2-sans); }
+.pav2-lines .is-total dt, .pav2-lines .is-total dd { color: var(--jv2-ink); }
+.pav2-dialog .jv2-hint { font-size: 13px; }
+
+/* Add people (the add form and the list in the enrollment's look) */
+.pav2-add-page { display: flex; flex-direction: column; gap: 20px; }
+.pav2-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.pav2-toolbar .jv2-hint { flex-basis: 100%; }
+.pav2 .jv2-file-button { position: relative; cursor: pointer; }
+.pav2-add-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.pav2-add-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--jv2-line-row); }
+.pav2-add-list li:first-child { border-top: 0; }
+.pav2-add-list li.has-error { margin: 0 -12px; padding: 12px; border-radius: var(--jv2-radius-box); background: var(--jv2-danger-bg); }
+.pav2-add-list li.is-editing { margin: 0 -12px; padding: 12px; border-radius: var(--jv2-radius-box); background: var(--jv2-page); }
+.pav2-add-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pav2-add-meta { font-size: 13px; line-height: 19.5px; color: var(--jv2-muted); overflow-wrap: anywhere; }
+.pav2-add-license { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.pav2-add-actions { display: inline-flex; gap: 4px; }
+.pav2-next { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+
+/* Small screens: the table becomes cards; dialogs fill the screen */
+@media (max-width: 767px) {
+    .pav2-card { padding: 18px 16px 20px; }
+    .pav2-search { flex-basis: 100%; }
+    .pav2-table { width: 100%; margin: 0; }
+    .pav2-table, .pav2-table tbody, .pav2-table tr, .pav2-table td { display: block; }
+    .pav2-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .pav2-table tr { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--jv2-line-box); border-radius: var(--jv2-radius-box); }
+    .pav2-table td, .pav2-table tbody tr:first-child td,
+    .pav2-table th:first-child, .pav2-table td:first-child, .pav2-table td:last-child { padding: 0; border: 0; }
+    .pav2-table td + td { margin-top: 8px; }
+    .pav2-table .pav2-cell-actions { text-align: left; }
+    .pav2-table td.is-empty { display: none; }
+    .pav2-actions { justify-content: flex-start; }
+    .pav2-m-label { display: block; font-size: 13px; line-height: 19.5px; color: var(--jv2-muted); }
+    .pav2-facts { grid-template-columns: 1fr; }
+    .pav2-backdrop { padding: 0; align-items: stretch; }
+    .pav2-dialog, .pav2-dialog.is-wide { max-width: none; min-height: 100%; border-radius: 0; }
+    .pav2-dialog-foot { justify-content: space-between; }
+}

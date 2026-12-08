@@ -21,6 +21,7 @@ use App\Services\Stripe\BillingReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesPortalUsers;
 use Tests\TestCase;
 
@@ -34,13 +35,13 @@ class AgencyAreaTest extends TestCase
 
     private const ADDRESS = '400 Congress Ave, Suite 210, Austin, TX 78701';
 
-    private Agency $agency;
+    protected Agency $agency;
 
-    private User $principal;
+    protected User $principal;
 
-    private MemberProfile $producer;
+    protected MemberProfile $producer;
 
-    private MemberProfile $employee;
+    protected MemberProfile $employee;
 
     protected function setUp(): void
     {
@@ -102,6 +103,22 @@ class AgencyAreaTest extends TestCase
         ];
     }
 
+    /**
+     * The summary and the people's statuses as the page draws them (AgencyAreaV2Test: the new look).
+     */
+    protected function assertSummaryAndPeople(TestResponse $response): void
+    {
+        $response->assertSeeInOrder(['Agency', 'Lone Star Benefits LLC', 'Active', 'Paid through', 'Tier and rate', 'Agency', '$159 per person a year · Founding rate', 'People', '3']);
+        $response->assertSeeInOrder(['Dana Whitfield', 'Principal (you)', 'Producer', 'Account active']);
+        $response->assertSeeInOrder(['Marcus Reyes', 'Producer', 'Invitation sent', 'Needs attention', 'The NPN does not match the state.', 'Active', 'Resend invitation']);
+        $response->assertSeeInOrder(['Priya Nair', 'Employee', 'Account active', 'Not applicable', 'Inactive']);
+    }
+
+    protected function sentRecentlyText(): string
+    {
+        return 'Sent recently';
+    }
+
     // Access and the page
 
     public function test_only_the_principal_opens_my_agency(): void
@@ -123,10 +140,7 @@ class AgencyAreaTest extends TestCase
 
         $response = $this->actingAs($this->principal)->get(route('member.agency'))->assertOk();
 
-        $response->assertSeeInOrder(['Agency', 'Lone Star Benefits LLC', 'Active', 'Paid through', 'Tier and rate', 'Agency', '$159 per person a year · Founding rate', 'People', '3']);
-        $response->assertSeeInOrder(['Dana Whitfield', 'Principal (you)', 'Producer', 'Account active']);
-        $response->assertSeeInOrder(['Marcus Reyes', 'Producer', 'Invitation sent', 'Needs attention', 'The NPN does not match the state.', 'Active', 'Resend invitation']);
-        $response->assertSeeInOrder(['Priya Nair', 'Employee', 'Account active', 'Not applicable', 'Inactive']);
+        $this->assertSummaryAndPeople($response);
         $response->assertSee(route('member.agency.add'), false)->assertDontSee('coming soon');
 
         // Filters by status.
@@ -170,7 +184,7 @@ class AgencyAreaTest extends TestCase
         $this->from(route('member.agency'))->post(route('member.agency.resend', $this->producer))
             ->assertSessionHas('agency_error');
         Notification::assertSentToTimes($this->producer->user, AgencyInvitationEmail::class, 1);
-        $this->get(route('member.agency'))->assertSee('Sent recently');
+        $this->get(route('member.agency'))->assertSee($this->sentRecentlyText());
 
         // An hour later it may go again.
         $this->travel(61)->minutes();

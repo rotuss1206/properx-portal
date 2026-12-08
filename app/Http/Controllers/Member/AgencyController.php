@@ -8,6 +8,7 @@ use App\Jobs\SyncAgencyStripeCustomer;
 use App\Livewire\AgencyRegistration\PeopleCsv;
 use App\Member\AgencyDetailsRules;
 use App\Member\AgencyPage;
+use App\Member\BillingPage;
 use App\Member\MemberMenu;
 use App\Models\MemberProfile;
 use App\Policies\AgencyPolicy;
@@ -38,7 +39,8 @@ class AgencyController extends Controller
         $agency = $page->agency;
         $editing = $request->query('edit') === 'details';
 
-        return view('member.agency', [
+        // The new look (AGENCY_WIZARD_V2) draws the same data; nothing else changes with it.
+        return view(self::v2() ? 'member.agency-v2' : 'member.agency', [
             'page' => 'agency',
             'title' => MemberMenu::label('agency'),
             'agency' => $agency,
@@ -56,6 +58,7 @@ class AgencyController extends Controller
             'removing' => $everyone->firstWhere('id', (int) $request->query('remove')),
             'removalReasons' => AgencyRosterChanges::REASONS,
             'removalDate' => AgencyRosterChanges::effectiveDate($agency),
+            'billing' => BillingPage::for($request->user()),
         ]);
     }
 
@@ -133,7 +136,7 @@ class AgencyController extends Controller
     {
         $this->page($request);
 
-        return view('member.agency-add', ['page' => 'agency', 'title' => 'Add people']);
+        return view(self::v2() ? 'member.agency-add-v2' : 'member.agency-add', ['page' => 'agency', 'title' => 'Add people']);
     }
 
     /**
@@ -188,6 +191,14 @@ class AgencyController extends Controller
         }
 
         return redirect()->route('member.agency')->with('status', $person->fullName().' stays in the agency.');
+    }
+
+    /**
+     * The agency pages in the new look of the enrollment (AGENCY_WIZARD_V2): views only.
+     */
+    public static function v2(): bool
+    {
+        return (bool) config('portal.registration.wizard_v2');
     }
 
     private function page(Request $request): AgencyPage

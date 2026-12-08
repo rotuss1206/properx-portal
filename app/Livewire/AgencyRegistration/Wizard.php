@@ -146,6 +146,13 @@ class Wizard extends Component
     #[Locked]
     public bool $partnerFromLink = false;
 
+    /** Set once by a "Finish later" link (ContinueEnrollmentController), for the session's next page only. */
+    public const WELCOME_BACK_KEY = 'agency_registration.welcome_back';
+
+    /** The screen a "Finish later" link reopened: the new look greets the person there ("Welcome back, Dana."). */
+    #[Locked]
+    public ?int $welcomeBackStep = null;
+
     /**
      * Every request, the page and each Livewire round trip: a 404 while enrollment is off
      * (AGENCY_ENROLLMENT_ENABLED).
@@ -208,6 +215,10 @@ class Wizard extends Component
             if ($draft === null && $this->membership->passes()) {
                 $this->step = $this->furthestStep = 2;
             }
+        }
+
+        if ($draft !== null && config('portal.registration.wizard_v2') && session()->pull(self::WELCOME_BACK_KEY) === true) {
+            $this->welcomeBackStep = $this->step;
         }
     }
 

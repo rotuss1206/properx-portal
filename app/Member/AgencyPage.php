@@ -75,7 +75,7 @@ final class AgencyPage
     }
 
     /**
-     * @return Collection<int, array{id: int, name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}>
+     * @return Collection<int, array{id: int, name: string, first_name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}>
      */
     public function people(string $filter = 'all'): Collection
     {
@@ -122,7 +122,7 @@ final class AgencyPage
     }
 
     /**
-     * @return array{id: int, name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}
+     * @return array{id: int, name: string, first_name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}
      */
     private function row(MemberProfile $profile): array
     {
@@ -133,6 +133,7 @@ final class AgencyPage
         return [
             'id' => $profile->getKey(),
             'name' => $profile->fullName(),
+            'first_name' => (string) $profile->first_name,
             'email' => $profile->user?->email,
             'type' => $profile->person_type === PersonType::AgencyEmployee ? 'Employee' : 'Producer',
             'principal' => $profile->user_id === $this->principal->getKey(),

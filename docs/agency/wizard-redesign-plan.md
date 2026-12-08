@@ -349,16 +349,46 @@ upload is dropped (D4); the agency dashboard and emails (D5) are phase 6, last.
 | **2. Screen 5** (done) | Action bar, add-person panel, roster table and mobile cards, license column per section 2.3, Rows to fix as the red panel, tier notice, navy price card with Continue and reasons (founding or standard line, D1; health plan notice, D2), pinned mobile bar, long roster check (500 rows: plain table, no per-row components). Business rules kept where the frames differ: a principal alone may continue, the person type changes through Edit (Q7), the license column shows the copy (no live verification), CSV template |
 | **3. Screen 6, processing, confirmation** (done) | Summary (progress bar for Edit), consents (current wording), D3: Card / ACH choice above Stripe's Payment Element (one payment method type per choice), a complete card read at once (`Wizard::preparePayment(token, detecting: true)`: the server reads the funding, nothing is charged, the consents are checked only at Pay), the surcharge line, total and Pay label updated before Pay; Pay reads the fields again and pays only the total it showed; failure banner (kept while the card is read again), "Due today" card, busy Pay button, bank payment processing page, confirmation with invitations. Partner links preselect "My agency" (`Wizard::$partnerFromLink`, wording only). `public/portal/join-payment-v2.js`, views `steps/6`, `processing`, `enrolled`; `AgencyPaymentV2Test` (credit, debit, prepaid, unknown, ACH, exempt state, declined, 3D Secure, processing, confirmation, missing license copies) |
 | **4. QA and switch-over** (done locally; staging and switch-over open) | Review fixes: "Edit" per summary item on screen 6 (the frame has none; Q11), screen 2 starts on the first card when nothing chose a tier (/apply's headcount and ?tier= still preselect), "(optional)" on the label's line and fields side by side aligned (`.jv2-grid` subgrid: label row, then input with hint and error), input masks (`public/portal/join-masks.js`: phone, ZIP, NPN, FEIN, website, email; the server's rules and normalisation unchanged; CSV NPNs with spaces or dashes read as digits). Screenshot pass at 1440 / 1100 / 390 with classic scrollbars against every frame: roster table fitted between 768 and 1279 px, no horizontal overflow at 390. Keyboard and screen reader: a new screen focuses its heading, Continue with errors focuses the first invalid field (`public/portal/join-steps.js`), alert summary, `aria-invalid` and `aria-describedby` on fields. Open: staging end-to-end in Stripe test mode, `docs/PORTAL.md` and switch-over notes |
-| **6. Agency dashboard and emails** (D5, last) | `/member/agency` in the new look (option A, member-area shell), then the agency emails, as in the November analysis |
+| **6. Agency dashboard and emails** (D5, last; dashboard done locally, emails wait for review) | Dashboard, behind `AGENCY_WIZARD_V2`, inside the member area's shell (option A): `/member/agency` (`member/agency-v2`) with the agency name and "tier · rate" badge, the People card (Figma 12:2: name with Principal badge and email, person type, invite status, license status with the Needs attention reason, Resend invitation / Remove / Keep; chips and search kept), Remove as a dialog (12:499: renewal date, "There's no refund for the time remaining", headcount and tier at renewal; the reason stays required, Q10), a Billing card from the portal's own records (13:2 left: tier, rate with Founding / Partner badge, annual total, renewal; payment method and invoices stay on `/member/billing`, the only page whose CSP lets a form go to Stripe's billing page) and the Agency profile form (13:2 right, every field of screen 3, FEIN read-only, mailing fields hidden by CSS while "Mailing address is the same" is ticked). Add people (`member/agency-add-v2`, `livewire/member/add-people-v2`): the enrollment's add form, list and red rows-to-fix panel; the cost as the "Confirm and pay" dialog (12:232) with Stripe's proration lines (Q9), the surcharge, "Charged today to Visa ending 4242", "Pay $X and add N people". Styles `public/portal/agency-v2.css` on top of `join-v2.css` (`x-member.layout` takes a page's own stylesheets). Same controller data, routes, rules and Stripe calls; `AgencyAreaV2Test` and `AgencyPeopleChangesV2Test` run every agency-page test again with the switch on. Emails: proposed changes below, not applied |
+
+### Phase 6 emails: proposed changes (waiting for review, nothing applied)
+
+Emails have no switch: whatever changes goes live with the deployment. Figma: `13:221` (frame, welcome and receipt)
+and "Variable content blocks · all 8".
+
+**Frame (all agency emails).** Navy band (#163C6D) with the white logo (a PNG made from `logo-white.svg`, embedded
+by CID like today's), a white card on the light blue page (#E8F1FA), navy headings (Montserrat is not reliable in
+mail clients: Arial / Helvetica bold), the yellow pill button (#F5C02E, navy text) instead of today's blue, data in a
+grey box (#F6F7F9), a hidden preheader line per email, footer "ProPerX Alliance · [mailing address]" and "You're
+receiving this because …". Proposed as a separate mail theme used only by the agency emails, so members' emails
+(reset, reminders, documents) keep today's frame; one theme for every email is the alternative.
+
+**Per email** (left: Figma block; right: our class and what would change). Subjects keep the no-PHI rule.
+
+| Figma block | Ours | Change |
+|---|---|---|
+| 1. Welcome and receipt, with roster | `AgencyWelcome` | Heading "Your agency is enrolled.", receipt as the grey box (tier · people × rate, surcharge, "Paid · Visa ending 4242", founding / renewal line, "Dues are non-refundable"). Kept: our subject, the one-time "Set up my account" link (the principal has no password yet, Q13). Roster by names and the first name in the heading only if names are allowed (Q12); otherwise counts by type. |
+| (client's text) | `AgencyOwnerWelcome` | Frame only; the client's exact text stays. |
+| 2. Agency invitation | `AgencyInvitationEmail` | Heading "Your agency added you to ProPerX Alliance." (Figma names the principal: Q12), "Your membership is already paid by your agency.", yellow "Set up my account". |
+| 3. Invite reminder, day 3 and day 7 | `AgencyInvitationEmail` (reminder) | Heading "Your ProPerX membership is waiting.", "Your agency enrolled you N days ago…"; day 7 adds "We've let your agency's principal know." Subject unchanged. |
+| 4. New agency enrolled | `AgencyEnrolledStaff` | Heading "A new agency just enrolled.", grey box tier · headcount · total, "View agency" (Nova). |
+| 5. License needs attention | `LicenseNeedsAttention` (principal's version) | Heading "We couldn't verify a license on your roster." (no person name in mail), "Check their NPN and resident license state…", button "Fix details" to `/member/agency` instead of the dashboard. |
+| 6. Person added or removed | `AgencyPeopleAdded` | Heading "Your roster changed.", grey box headcount · tier · amount charged. The removal side has no principal email today (only the person gets `AgencyRemovalScheduled`): adding one is new behaviour, not proposed. |
+| 7. Renewal in 30 days | `RenewalReminder` | Heading "Your membership renews in N days.", grey box tier · people · rate (founding or standard) · total, "Review renewal" to `/member/billing`. Days stay 14 / 7 / 1 (Q11). |
+| 8. Failed renewal, then deactivation | `AgencyPaymentFailed`, `AgencyMembershipEnded` | "We couldn't process your renewal.", "Update your payment method by <end of grace> …", yellow "Update payment" (Stripe's invoice page, as today). Each person's "ended" email: button "Continue individually" (`INDIVIDUAL_MEMBERSHIP_URL`) instead of "Open the member portal". |
+| (no block) | `AgencyEnrollmentContinueLink`, `AgencyBankPaymentFailed`, `AgencyMembershipCanceled`, `AgencyEndingAtRenewal`, `AgencyInvitationNotice`, `MovedToAgency`, `AgencyRemovalScheduled` | Frame only, texts unchanged. |
+
+Needed before applying: frame for agency emails only or for all (above); names in bodies (Q12); the footer's mailing
+address (Q18) and whether the phone number in the frame (888-388-1720) is the one to use.
 
 Still open (section 8); each is small and waits for an answer:
 
 | Item | Content |
 |---|---|
 | 5c | Person type select per roster row (Q7) |
-| 5d | "Welcome back" banner after a continue link (Q10) |
+| 5d | Done: "Welcome back, <first name>" after a continue link (`ContinueEnrollmentController` flashes `Wizard::WELCOME_BACK_KEY` for the next page only; nothing stored) |
 | 5e | Consent wording v2 and other copy changes in PHP (Q12) |
-| 5f | Card brand and last four on the confirmation (Q15) |
+| 5f | Done: "Visa ending 4242" on the confirmation (phase 3) |
 | — | /apply visual check and fixes (section 4) |
 
 ---

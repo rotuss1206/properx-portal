@@ -22,7 +22,12 @@
         <div @class(['jv2-tiers', 'is-two' => count($this->tierCards) === 2])>
             @foreach ($this->tierCards as $card)
                 {{-- A partner card for 2 to 49 people stands for Agency and Agency Plus: it stays chosen for either. --}}
-                @php($chosen = in_array($this->tier->tier, $card['tiers'], true))
+                {{-- "Save X%": against the same tier's standard rate, only while this card's rate is lower. --}}
+                @php
+                    $chosen = in_array($this->tier->tier, $card['tiers'], true);
+                    $standard = $card['tier']->rate(\App\Enums\RateType::Standard);
+                    $save = $card['rate'] < $standard ? (int) round(($standard - $card['rate']) * 100 / $standard) : 0;
+                @endphp
                 <label class="jv2-tier" wire:key="tier-card-{{ $card['tier']->value }}">
                     <input class="sr-only" type="radio" name="tier" wire:model.live="tier.tier" value="{{ $chosen ? $this->tier->tier : $card['tier']->value }}">
                     <span class="jv2-tier-name">{{ $card['label'] }}</span>
@@ -30,9 +35,9 @@
                     <span class="jv2-tier-rate"><span class="jv2-tier-amount">{{ \App\Support\Money::format($card['rate']) }}</span> per person / year</span>
                     <span class="jv2-tier-line">
                         @if ($card['partner'])
-                            Partner rate
+                            Partner rate{{ $save > 0 ? ' · Save '.$save.'%' : '' }}
                         @elseif ($card['rateType'] === $founding)
-                            {{ \App\Support\Money::format($card['tier']->rate(\App\Enums\RateType::Standard)) }} from {{ $standardFrom }}
+                            {{ \App\Support\Money::format($standard) }} from {{ $standardFrom }}{{ $save > 0 ? ' · Save '.$save.'%' : '' }}
                         @endif
                     </span>
                     <span class="jv2-tier-button" aria-hidden="true">{{ $chosen ? '✓ Selected' : 'Select' }}</span>

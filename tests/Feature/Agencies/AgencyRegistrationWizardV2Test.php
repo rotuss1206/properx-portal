@@ -174,6 +174,7 @@ class AgencyRegistrationWizardV2Test extends TestCase
         $this->wizardAt(4)
             ->assertSee('Finish later')
             ->assertDontSeeHtml('id="save-later-panel"')
+            ->set('principal.first_name', 'Dana')
             ->call('openSaveLater')
             ->assertSeeHtml('id="save-later-panel"')
             ->assertSee('Save and continue later')
@@ -182,7 +183,28 @@ class AgencyRegistrationWizardV2Test extends TestCase
             ->assertHasNoErrors()
             ->assertSee('emailed a link to');
 
-        Notification::assertSentOnDemand(AgencyEnrollmentContinueLink::class, fn ($notification, array $channels, AnonymousNotifiable $notifiable) => $notifiable->routes['mail'] === 'dana@lonestarbenefits.example');
+        $url = null;
+        Notification::assertSentOnDemand(AgencyEnrollmentContinueLink::class, function (AgencyEnrollmentContinueLink $notification, array $channels, AnonymousNotifiable $notifiable) use (&$url) {
+            $url = $notification->url;
+
+            return $notifiable->routes['mail'] === 'dana@lonestarbenefits.example';
+        });
+
+        // The link, in another browser: "Welcome back, Dana." on the screen it opens, once.
+        $this->flushSession();
+        $this->get($url)->assertRedirect(route('join.agency'));
+
+        Livewire::test(Wizard::class)
+            ->assertSet('step', 4)
+            ->assertSet('welcomeBackStep', 4)
+            ->assertSee('Welcome back, Dana.')
+            ->assertSee('We saved your progress. Pick up where you left off.')
+            // Gone on the next screen.
+            ->call('back')
+            ->assertDontSee('Welcome back');
+
+        // The next page of the same session: no greeting again.
+        Livewire::test(Wizard::class)->assertSet('welcomeBackStep', null)->assertDontSee('Welcome back');
     }
 
     public function test_the_progress_marks_done_steps_as_buttons_back(): void
@@ -216,15 +238,25 @@ class AgencyRegistrationWizardV2Test extends TestCase
 
     public function test_tier_cards_show_the_standard_rate_from_jan_1_only_while_founding_rates_last(): void
     {
+        // "Save X%" against the standard rate: (179 - 159) / 179, (159 - 149) / 159, (139 - 129) / 139.
         $this->wizardAt(2)
             ->assertSee('$179 from Jan 1')
-            ->assertSee('$159');
+            ->assertSee('$159')
+            ->assertSeeInOrder(['Save 11%', 'Save 6%', 'Save 7%']);
 
         $this->travelTo(CarbonImmutable::parse('2027-01-02 10:00', 'America/New_York'));
 
         $this->wizardAt(2)
             ->assertSee('$179')
-            ->assertDontSee('from Jan 1');
+            ->assertDontSee('from Jan 1')
+            ->assertDontSeeHtml('· Save ');
+
+        // A partner rate below the standard one still saves: $149 for 2 to 49 people, $129 for 50+.
+        PartnerCode::factory()->create(['code' => 'OHAA-2026']);
+        session()->forget(Wizard::SESSION_KEY);
+        Livewire::test(Wizard::class)->set('membership.type', 'agency')->set('membership.partner_code', 'OHAA-2026')->call('next')
+            ->assertSet('step', 2)->assertSet('membership.partner_code', 'OHAA-2026')
+            ->assertSeeInOrder(['Partner rate', 'Save 17%', 'Partner rate', 'Save 7%']);
     }
 
     public function test_the_price_card_names_the_founding_rate_and_the_rate_after_the_cutoff(): void

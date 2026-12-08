@@ -35,6 +35,14 @@
             </section>
         @endif
 
+        {{-- Opened again from a "Finish later" link (Figma 7:332): shown on that screen only. --}}
+        @if ($welcomeBackStep === $step)
+            <div class="jv2-notice jv2-strip jv2-welcome" role="status">
+                <span class="jv2-welcome-dot" aria-hidden="true"></span>
+                <p><strong>Welcome back{{ trim($principal->first_name) !== '' ? ', '.trim($principal->first_name) : '' }}.</strong> We saved your progress. Pick up where you left off.</p>
+            </div>
+        @endif
+
         <div class="jv2-screen" wire:key="step-{{ $step }}">
             @include('livewire.agency-registration-v2.steps.'.$step)
         </div>

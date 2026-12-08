@@ -3,6 +3,7 @@
 namespace App\Livewire\Member;
 
 use App\Enums\PersonType;
+use App\Http\Controllers\Member\AgencyController;
 use App\Livewire\AgencyRegistration\Concerns\ManagesPeopleList;
 use App\Livewire\AgencyRegistration\PeopleForm;
 use App\Livewire\AgencyRegistration\PrincipalForm;
@@ -223,7 +224,8 @@ class AddPeople extends Component
 
     public function render(): View
     {
-        return view('livewire.member.add-people', [
+        // The new look (AGENCY_WIZARD_V2): the same list and steps, the review as a dialog.
+        return view(AgencyController::v2() ? 'livewire.member.add-people-v2' : 'livewire.member.add-people', [
             'personTypes' => collect(PersonType::cases())->mapWithKeys(fn (PersonType $type) => [$type->value => $type->label()])->all(),
             'states' => UsStates::ALL,
             'agency' => $this->agency(),

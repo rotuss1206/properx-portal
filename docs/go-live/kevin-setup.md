@@ -130,6 +130,8 @@ In this order, each after the previous one works:
 2. **Agency enrollment.** `AGENCY_ENROLLMENT_ENABLED=true`, restart. `/join/agency` opens.
 3. **"My agency" on /apply.** `AGENCY_HANDOFF_ENABLED=true`, restart; then plugin settings: **Send agency
    enrollments to the portal** on.
+4. **New look of the agency pages**, when the client says so. `AGENCY_WIZARD_V2=true`, restart. Views only; what
+   it turns on, how to check it and how to step back: `docs/PORTAL.md`, "Agency pages, new look".
 
 To step back, turn the same switch off: nothing is lost, new applications wait or show the form's own confirmation.
 
@@ -153,4 +155,4 @@ To step back, turn the same switch off: nothing is lost, new applications wait o
 
 - Portal: redeploy the previous release. The two migrations only add a table and a column; the previous release
   ignores them.
-- Agency enrollment or the handoff: turn its switch off (step 8).
+- Agency enrollment, the handoff or the new look of the agency pages: turn its switch off (step 8).

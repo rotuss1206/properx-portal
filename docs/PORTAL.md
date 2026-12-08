@@ -130,6 +130,46 @@ Nothing else changes: no `unsafe-*` sources, and every other page keeps the stri
 `Permissions-Policy` keeps `payment=()`, so wallets (Apple Pay, Google Pay) stay off; the browser logs a
 harmless notice about it on that page.
 
+## Agency pages, new look (`AGENCY_WIZARD_V2`)
+
+One switch, off by default. It changes how pages look, never what they do.
+
+**What it turns on**
+
+- `/join/agency`, the six-step enrollment: new layout (header with "Saved" and "Finish later", progress, cards, a
+  price card), field masks while typing (phone, ZIP, NPN, FEIN, website, email; the server checks the same rules as
+  before), a Card / Bank account (ACH) choice above Stripe's payment fields, the credit card surcharge shown before
+  Pay, "Welcome back" after a "Finish later" link, the confirmation with the card brand and last four.
+- `/member/agency` for agencies' principals: the people table, Remove as a dialog, a billing summary and the agency
+  profile form; "Add people" with the cost in a "Confirm and pay" dialog. Payment method and invoices stay on
+  `/member/billing`.
+- Assets: `public/portal/join-v2.css`, `agency-v2.css`, `join-masks.js`, `join-steps.js`, `join-payment-v2.js`, the
+  self-hosted fonts Geist and Montserrat (`public/portal/fonts`, SIL Open Font License). No new third-party sources:
+  the Content Security Policy is the same with the switch on or off.
+
+Unchanged: routes, the enrollment draft and its continue links (a draft saved in one look opens in the other),
+prices, Stripe calls, emails, Nova and the database (no migration).
+
+**Testing it on production safely**
+
+1. Before production, on staging with Stripe test keys: enroll an agency with a test credit card (surcharge line
+   shown), a debit card (none), `4000 0000 0000 0002` (declined, message stays), `4000 0027 6000 3184` (3D Secure)
+   and a test bank account (the processing page); "Finish later", then the emailed link ("Welcome back"); as the new
+   principal, `/member/agency`: Remove → the dialog → "Keep", and "Add people" → "Review the cost" → the dialog
+   without paying.
+2. On production, set `AGENCY_WIZARD_V2=true` and restart, at a quiet time. It applies to every visitor at once
+   (there is no per-user preview), so check right away: `/join/agency` steps 1 to 6 without paying; then as a
+   principal of the team `/member/agency` and the Add people dialog without paying. A real enrollment is the go-live
+   smoke test (`docs/go-live` step 9, agency): pay, cancel in Nova ("Cancel agency membership", now), refund in
+   Stripe.
+3. Browser console on these pages: no Content Security Policy errors.
+
+**Rolling back**
+
+Set `AGENCY_WIZARD_V2=false` (or empty) and restart. Nothing has to be undone: no data is stored for the new look
+("Welcome back" is a one-time session flash), and enrollments in progress continue in the current look from where
+they were.
+
 ## Tests
 
 ```bash
@@ -165,6 +205,8 @@ Production values are App Service settings and Key Vault references (root `READM
 | `STRIPE_PORTAL_CONFIGURATION` | Optional Stripe Customer Portal configuration (`bpc_…`) for "Manage payment method" on `/member/billing`; empty uses the account's default (payment method and invoices only, no cancelling or plan changes). The restricted key also needs Customer portal write and PaymentMethods read |
 | `STRIPE_PRICE_AGENCY_*` | Optional Stripe price IDs for agency membership (lookup keys otherwise). After deployment, `php artisan app:stripe:agency-prices` checks the six prices and the "Credit card surcharge" product |
 | `AGENCY_ENROLLMENT_ENABLED` | `true` opens the public agency enrollment wizard at `/join/agency`; off (404) by default. Livewire's script and updates use the fixed paths `/livewire/livewire.min.js` and `/livewire/update` (`AppServiceProvider`: Livewire 4's default `/livewire-<hash of APP_KEY>/` paths broke under the build-time route cache); file uploads keep `/livewire-<hash>/upload-file`. The ingress must pass both through. The Stripe webhook needs the events `invoice.paid` and `invoice.payment_failed` (already sent for members) |
+| `AGENCY_WIZARD_V2` | `true` shows the agency pages in their new look: the enrollment at `/join/agency` and the principal's `/member/agency` with "Add people". Same steps, rules, data and Stripe calls; views and styles only. Empty or `false`: the current look. See "Agency pages, new look" below |
+| `AGENCY_HEALTH_ENROLLMENT_CLOSES_AT` | Optional moment (Eastern time) after which the enrollment says the 2027 group health plan takes no more enrollments; empty = 2026-12-20 23:59:59. Display only |
 | `PORTAL_TERMS_URL`, `PORTAL_PRIVACY_URL` | Terms of Service and Privacy Policy linked from the enrollment's consents and from the last step of an agency invitation; properx.org's pages by default |
 | `AGENCY_STAFF_NOTIFICATION_EMAIL` | Optional address that also gets "New agency enrolled" by email (staff always see it in Nova) |
 | `AGENCY_SURCHARGE_EXEMPT_STATES` | Optional, comma-separated two-letter states (e.g. `CT,MA`): agencies whose legal address is there pay no credit card surcharge. Empty by default |

@@ -23,6 +23,7 @@ use App\Notifications\Member\AgencyEndingAtRenewal;
 use App\Notifications\Member\AgencyRemovalScheduled;
 use App\Services\Agencies\AgencyRosterChanges;
 use App\Support\LicenseCopy;
+use Carbon\CarbonInterface;
 use Database\Seeders\Support\DemoFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -98,6 +99,22 @@ class AgencyPeopleChangesTest extends TestCase
         $this->stripeAccount();
     }
 
+    /**
+     * How the review names the saved payment method (AgencyPeopleChangesV2Test: the new look).
+     */
+    protected function methodText(string $label): string
+    {
+        return $label;
+    }
+
+    /**
+     * How the roster shows a scheduled removal.
+     */
+    protected function leavesText(CarbonInterface $date): string
+    {
+        return 'Leaves '.$date->format('j M Y');
+    }
+
     private function person(InviteStatus $invite = InviteStatus::Invited): MemberProfile
     {
         $user = User::factory()->withTwoFactor()->create()->assignRole(Role::Member->value);
@@ -145,7 +162,7 @@ class AgencyPeopleChangesTest extends TestCase
     /**
      * @param  list<array<string, string>>  $people
      */
-    private function review(array $people = [self::PRODUCER]): Testable
+    protected function review(array $people = [self::PRODUCER]): Testable
     {
         $component = Livewire::actingAs($this->principal)->test(AddPeople::class);
 
@@ -186,7 +203,7 @@ class AgencyPeopleChangesTest extends TestCase
             ->assertSet('review.surcharge', 231)
             ->assertSet('review.total', 8181)
             ->assertSee('$81.81')
-            ->assertSee('Visa credit card ending 4242')
+            ->assertSee($this->methodText('Visa credit card ending 4242'))
             ->assertSee('Credit card surcharge');
 
         $preview = $this->stripe->sent('POST', '/v1/invoices/create_preview')[0]['params'];
@@ -456,7 +473,7 @@ class AgencyPeopleChangesTest extends TestCase
         });
         Notification::assertNotSentTo($this->principal, AgencyEndingAtRenewal::class);
 
-        $this->get(route('member.agency'))->assertSee('Leaves '.$renewal->format('j M Y'));
+        $this->get(route('member.agency'))->assertSee($this->leavesText($renewal));
 
         // Before the date nothing happens; on it the person is off the agency and inactive.
         $this->artisan('app:apply-agency-removals')->assertSuccessful();

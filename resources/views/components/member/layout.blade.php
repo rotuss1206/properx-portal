@@ -1,9 +1,10 @@
-@props(['page', 'title', 'notifyOpen' => false, 'notifyExtra' => null, 'parent' => null])
+@props(['page', 'title', 'notifyOpen' => false, 'notifyExtra' => null, 'parent' => null, 'styles' => []])
 {{--
     Member area layout: sidebar, header, content. Styles:
     public/portal/tokens.css, sidebar.css (shared with Nova) and member.css; behaviour:
     public/portal/member.js (collapse, mobile drawer, account menu) and notify.js (the
     notifications panel, open by default where notifyOpen is set), loaded with the CSP nonce.
+    $styles: a page's own stylesheets (file names under public/portal), after the shared ones.
 --}}
 <!DOCTYPE html>
 <html lang="en">
@@ -19,6 +20,9 @@
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('components.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('member.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('notify.css') }}">
+    @foreach ($styles as $style)
+        <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url($style) }}">
+    @endforeach
     {{-- Not deferred: apply the remembered sidebar and panel state before the first paint. --}}
     <script src="{{ \App\Support\PortalAsset::url('member.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('notify.js') }}" data-context="{{ $notifyOpen ? 'member-dashboard' : 'member' }}" data-default="{{ $notifyOpen ? 'open' : 'closed' }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>

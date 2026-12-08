@@ -412,6 +412,11 @@ body.jv2 { margin: 0; min-height: 100vh; background: var(--jv2-page); color: var
 /* An info strip on the page (screen 2, Figma 10:487): white, regular text, a bold "i" */
 .jv2-notice.jv2-strip { padding: 12px 14px 11px; border-radius: var(--jv2-radius-box); background: var(--jv2-white); font: 400 16px/24px var(--jv2-sans); color: var(--jv2-text); }
 .jv2-notice.jv2-strip .jv2-notice-mark { color: var(--jv2-navy); }
+/* "Welcome back, Dana." after a "Finish later" link (Figma 7:332): a navy dot, then the text. */
+.jv2-welcome { align-items: center; margin-bottom: 18px; font-size: 15px; line-height: 22.5px; }
+.jv2-welcome p { margin: 0; }
+.jv2-welcome strong { color: var(--jv2-navy); }
+.jv2-welcome-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--jv2-navy); }
 .jv2-health-notice { font-weight: 400; }
 
 /*
