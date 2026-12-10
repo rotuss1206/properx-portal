@@ -49,6 +49,8 @@ class PortalHeaderTest extends TestCase
         $this->assertSame('/nova/resources/staff/'.$staff->id, parse_url($header['profileUrl'], PHP_URL_PATH));
         $this->assertSame(route('nova.pages.user-security'), $header['securityUrl']);
         $this->assertSame(now(config('portal.schedule_timezone'))->format('l, j F Y'), $header['date']);
+        $this->assertSame(config('portal.help.email'), $header['help']['email']);
+        $this->assertStringStartsWith('tel:+1', $header['help']['phoneUrl']);
 
         // The Profile entry opens: every staff member may view their own account.
         $this->getJson('/nova-api/staff/'.$staff->id)->assertOk();

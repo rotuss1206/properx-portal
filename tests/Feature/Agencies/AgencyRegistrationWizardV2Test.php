@@ -11,6 +11,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -463,7 +465,7 @@ class AgencyRegistrationWizardV2Test extends TestCase
 
     public function test_the_base_components_render_with_their_errors_and_hints(): void
     {
-        $errors = (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['principal.npn' => ['NPN must be 7 to 10 digits, numbers only.']]));
+        $errors = (new ViewErrorBag)->put('default', new MessageBag(['principal.npn' => ['NPN must be 7 to 10 digits, numbers only.']]));
         view()->share('errors', $errors);
 
         $html = $this->blade(<<<'BLADE'

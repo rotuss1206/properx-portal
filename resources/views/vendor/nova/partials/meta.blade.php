@@ -11,6 +11,8 @@
 @include('partials.favicons')
 @if (\Laravel\Nova\Nova::user(request()) === null)
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('login-page.css') }}"{!! $nonce !!}>
+    {{-- Before login-page.js, which draws "Sign in with a passkey" with it. --}}
+    <script src="{{ \App\Support\PortalAsset::url('passkey.js') }}" defer{!! $nonce !!}></script>
     <script src="{{ \App\Support\PortalAsset::url('login-page.js') }}" defer{!! $nonce !!}></script>
 @else
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('sidebar.css') }}"{!! $nonce !!}>

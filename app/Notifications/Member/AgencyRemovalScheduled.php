@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,15 +43,14 @@ class AgencyRemovalScheduled extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $date = CarbonImmutable::parse($this->endsOn)->format('F j, Y');
-        $mail = (new MailMessage)
+        $mail = AgencyMail::message("Your membership through your agency ends on {$date}.")
             ->subject('Your ProPerX Alliance membership through your agency is ending')
-            ->greeting('Hello,')
+            ->greeting('Your agency membership is ending.')
             ->line("Your agency has removed you from its ProPerX Alliance membership. Your membership through the agency ends on {$date}; until then everything stays as it is.")
             ->line('To stay a member after that, you can apply for an individual membership.');
 
         $url = config('portal.registration.individual_url');
 
-        return ($url ? $mail->action('Apply as an individual member', (string) $url) : $mail)
-            ->salutation("Regards,\nProPerX Alliance");
+        return $url ? $mail->action('Apply as an individual member', (string) $url) : $mail;
     }
 }

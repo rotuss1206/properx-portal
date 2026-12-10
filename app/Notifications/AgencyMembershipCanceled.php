@@ -41,9 +41,9 @@ class AgencyMembershipCanceled extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $endsOn = Agency::query()->find($this->agencyId)?->paid_through_at?->format('F j, Y');
-        $mail = (new MailMessage)
+        $mail = AgencyMail::message('What the cancellation means for your people.')
             ->subject('Your agency’s ProPerX Alliance membership has been canceled')
-            ->greeting('Hello,');
+            ->greeting('Your agency’s membership has been canceled.');
 
         if ($this->timing === self::PERIOD_END && $endsOn !== null) {
             $mail->line("ProPerX Alliance has canceled your agency's membership. It stays active until {$endsOn}, and it will not renew.")
@@ -55,7 +55,6 @@ class AgencyMembershipCanceled extends Notification implements ShouldQueue
 
         return $mail
             ->line('If you have questions or this is unexpected, please contact ProPerX.')
-            ->action('Open the member portal', route('member.dashboard'))
-            ->salutation("Regards,\nProPerX Alliance");
+            ->action('Open the member portal', route('member.dashboard'));
     }
 }

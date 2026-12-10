@@ -17,7 +17,9 @@ use App\Notifications\AgencyWelcome;
 use App\Notifications\Member\AgencyInvitationNotice;
 use App\Services\StaffAlerts;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * Invitations of an enrolled agency's people (Agency spec 7, E1-E3).
@@ -121,7 +123,7 @@ class AgencyInvitations
 
         $user->notifyNow($receipt !== null
             ? new AgencyWelcome($token, $link->expires_at, $receipt, $profile->agency?->paid_through_at)
-            : new AgencyInvitationEmail($token, $link->expires_at, $reminderOf !== null));
+            : new AgencyInvitationEmail($token, $link->expires_at, $reminderOf !== null, isset($details['day']) ? (int) $details['day'] : null));
 
         return $link;
     }
@@ -226,10 +228,33 @@ class AgencyInvitations
      * portal.invitations.staff_email is set. Not in the bell, which holds only what needs doing
      * (App\Services\StaffAlerts).
      */
-    public function announceEnrollment(Agency $agency): void
+    public function announceEnrollment(Agency $agency, bool $activated = false): void
     {
         if (filled(config('portal.invitations.staff_email'))) {
-            Notification::route('mail', (string) config('portal.invitations.staff_email'))->notify(new AgencyEnrolledStaff($agency->getKey()));
+            Notification::route('mail', (string) config('portal.invitations.staff_email'))->notify(new AgencyEnrolledStaff($agency->getKey(), $activated));
+        }
+    }
+
+    /**
+     * A staff-created agency was activated (AgencyEnrollment::activate): its principal already has
+     * an account, so there is no invitation, only the client's welcome and the receipt without a
+     * setup link. A failed send is logged, never undoes the paid activation.
+     *
+     * @param  array<string, mixed>  $receipt
+     */
+    public function welcomeActivatedPrincipal(Agency $agency, array $receipt): void
+    {
+        $principal = $agency->principal()->with('memberProfile')->first();
+
+        if ($principal === null) {
+            return;
+        }
+
+        try {
+            $principal->notifyNow(new AgencyOwnerWelcome((string) $principal->memberProfile?->first_name));
+            $principal->notifyNow(new AgencyWelcome(null, null, $receipt, $agency->paid_through_at));
+        } catch (Throwable $e) {
+            Log::warning('Agency activation: the principal\'s welcome could not be sent', ['agency' => $agency->getKey(), 'error' => $e::class]);
         }
     }
 }

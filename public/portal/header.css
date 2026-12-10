@@ -289,6 +289,16 @@
 
 .ppx-header__menu-item:hover { background: var(--ppx-page); }
 
+/* The help panel: the account menu's panel with two lines of text above its entries. */
+
+.ppx-header__help-panel { min-width: 248px; }
+
+.ppx-header__help-title { margin: 6px 10px 2px; color: var(--ppx-ink); font-family: var(--ppx-body); font-size: 14px; line-height: 20px; font-weight: 600; }
+
+.ppx-header__help-text { margin: 0 10px 6px; color: var(--ppx-muted); font-family: var(--ppx-body); font-size: 13px; line-height: 18px; }
+
+.ppx-header__help-panel .ppx-header__menu-item { font-family: var(--ppx-body); font-size: 14px; line-height: 20px; }
+
 .ppx-header__menu-icon { width: 18px; height: 18px; color: var(--ppx-muted); }
 
 .ppx-header__menu:focus-visible,

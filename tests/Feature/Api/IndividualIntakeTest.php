@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\IntakeSubmission;
 use App\Models\MemberProfile;
+use App\Models\PartnerCode;
 use App\Models\User;
 use App\Notifications\MemberInvited;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -128,6 +129,26 @@ class IndividualIntakeTest extends TestCase
         $this->send($this->payload(['entry_id' => '103', 'partner_code' => str_repeat('X', 51)]))
             ->assertUnprocessable()
             ->assertJsonPath('fields', ['partner_code']);
+    }
+
+    public function test_a_member_is_credited_to_the_partner_of_the_code_and_the_first_partner_stays(): void
+    {
+        $boost = PartnerCode::factory()->create(['code' => 'BOOST']);
+        $acme = PartnerCode::factory()->inactive()->create(['code' => 'ACME']);
+
+        $this->send($this->payload(['partner_code' => 'boost']))->assertOk()->assertJsonPath('outcome', 'created');
+
+        $profile = MemberProfile::sole();
+        $this->assertSame($boost->id, $profile->partner_code_id);
+        $this->assertNotNull($profile->partner_credited_at);
+
+        // A later application of the same member with another code does not move them.
+        $this->send($this->payload(['entry_id' => '102', 'partner_code' => 'ACME']))->assertOk()->assertJsonPath('outcome', 'linked');
+        $this->assertSame($boost->id, $profile->fresh()->partner_code_id);
+
+        // A paused partner is still credited: reporting does not depend on the rate.
+        $this->send($this->payload(['entry_id' => '103', 'email' => 'other@example.test', 'npn' => '87654321', 'stripe_customer_id' => 'cus_Other1', 'stripe_subscription_id' => 'sub_Other1', 'partner_code' => 'ACME']))->assertOk();
+        $this->assertSame($acme->id, MemberProfile::latest('id')->first()->partner_code_id);
     }
 
     public function test_the_invite_goes_out_only_when_switched_on(): void

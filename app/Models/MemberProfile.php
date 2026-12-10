@@ -223,6 +223,7 @@ class MemberProfile extends Model
             'removal_effective_at' => 'datetime',
             'removal_scheduled_at' => 'datetime',
             'membership_canceled_at' => 'datetime',
+            'partner_credited_at' => 'datetime',
             'rejoin_block_lifted_at' => 'datetime',
             // Staff's words for the person (may name what is wrong with their NPN or state).
             'license_verification_note' => 'encrypted',
@@ -316,6 +317,29 @@ class MemberProfile extends Model
     public function agency(): BelongsTo
     {
         return $this->belongsTo(Agency::class);
+    }
+
+    /**
+     * The MGA/FMO partner an individual member applied through (agency people: the agency's).
+     *
+     * @return BelongsTo<PartnerCode, $this>
+     */
+    public function partnerCode(): BelongsTo
+    {
+        return $this->belongsTo(PartnerCode::class);
+    }
+
+    /**
+     * Credits this member to a partner. The first partner stays: a later application or code
+     * never moves a member to another partner.
+     */
+    public function creditPartner(?PartnerCode $partner): void
+    {
+        if ($partner === null || $this->partner_code_id !== null) {
+            return;
+        }
+
+        $this->forceFill(['partner_code_id' => $partner->getKey(), 'partner_credited_at' => now()])->save();
     }
 
     /**

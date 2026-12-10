@@ -13,6 +13,7 @@ use App\Enums\VerificationStatus;
 use App\Models\Agency;
 use App\Models\LicenseDocument;
 use App\Models\User;
+use Database\Seeders\Support\DemoGuard;
 use Database\Seeders\Support\DemoPeople;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -52,6 +53,8 @@ class DemoLoginSeeder extends Seeder
 
     public function run(): void
     {
+        DemoGuard::refuseInProduction(self::class);
+
         // Also guarded here: the seeder can be run on its own with --class.
         if (config('portal.demo_seed_allowed') !== true) {
             throw new RuntimeException('Demo data is disabled. Set DEMO_SEED_ALLOWED=true (local development only) to seed it.');

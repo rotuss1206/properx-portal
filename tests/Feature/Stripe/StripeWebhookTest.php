@@ -8,10 +8,12 @@ use App\Models\AuditLog;
 use App\Models\MemberProfile;
 use App\Models\StripeEvent;
 use App\Models\User;
+use App\Notifications\Staff\StaffAlert;
 use App\Services\ApiKeys\ApiKeyManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -146,6 +148,33 @@ class StripeWebhookTest extends TestCase
         $profile->refresh();
         $this->assertSame($to, $profile->payment_status);
         $this->assertTrue($profile->payment_status_updated_at->isToday());
+    }
+
+    public function test_a_new_subscription_awaiting_its_first_payment_is_not_a_failed_payment(): void
+    {
+        Notification::fake();
+        $director = $this->staff(Role::ExecutiveDirector);
+        $profile = $this->memberWithCustomer(status: PaymentStatus::Unknown);
+
+        // Stripe reports a new subscription as "incomplete" until the first payment clears.
+        $this->send($this->event('customer.subscription.created', ['customer' => 'cus_123', 'status' => 'incomplete']))
+            ->assertOk()
+            ->assertJson(['outcome' => 'unchanged']);
+
+        $this->assertSame(PaymentStatus::Unknown, $profile->refresh()->payment_status);
+        Notification::assertNotSentTo($director, StaffAlert::class);
+        $this->assertFalse(AuditLog::where('action', 'payment_status_changed')->where('resource_id', $profile->id)->exists());
+
+        $this->send($this->event('invoice.paid', ['customer' => 'cus_123']))->assertOk()->assertJson(['outcome' => 'updated']);
+
+        $this->assertSame(PaymentStatus::Active, $profile->refresh()->payment_status);
+        Notification::assertNotSentTo($director, StaffAlert::class);
+
+        // A payment that really fails still raises the alert.
+        $this->send($this->event('invoice.payment_failed', ['customer' => 'cus_123']))->assertOk();
+
+        $this->assertSame(PaymentStatus::PastDue, $profile->refresh()->payment_status);
+        Notification::assertSentTo($director, StaffAlert::class, fn (StaffAlert $alert) => $alert->alertKind === 'payment_failed');
     }
 
     public function test_processing_runs_as_the_api_service_account_and_is_audited(): void

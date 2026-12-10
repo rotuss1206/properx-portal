@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Enums\Role;
 use App\Models\Agency;
 use App\Models\MemberProfile;
+use App\Models\PartnerCode;
 use App\Models\User;
 use App\Services\ReferenceData;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -41,6 +42,20 @@ trait CreatesPortalUsers
         MemberProfile::factory()->{$licenseState}()->for($user)->create();
 
         return $user->load('memberProfile');
+    }
+
+    /**
+     * A partner login (role Partner) of $partner, a new partner when none is given, with
+     * confirmed 2FA unless $withTwoFactor is false.
+     */
+    protected function partnerLogin(?PartnerCode $partner = null, bool $withTwoFactor = true): User
+    {
+        $factory = $withTwoFactor ? User::factory()->withTwoFactor() : User::factory();
+        $user = $factory->create()->assignRole(Role::Partner->value);
+
+        $user->partnerCode()->associate($partner ?? PartnerCode::factory()->create())->save();
+
+        return $user->load('partnerCode');
     }
 
     /**

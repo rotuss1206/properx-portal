@@ -14,6 +14,7 @@ use App\Nova\LicenseVerification;
 use App\Nova\Member;
 use App\Nova\MemberProfile as MemberProfileResource;
 use App\Nova\PartnerCode;
+use App\Nova\PartnerUser;
 use App\Nova\ReminderLog;
 use App\Nova\Staff;
 use App\Nova\TaxDocument;
@@ -118,6 +119,7 @@ final class SidebarMenu
             MenuSection::make('Agencies', [
                 PortalMenuItem::resource(Agency::class)->icon('dashboard'),
                 PortalMenuItem::resource(PartnerCode::class)->icon('billing'),
+                PortalMenuItem::resource(PartnerUser::class)->icon('profile'),
             ]),
             MenuSection::make('Logs', [
                 PortalMenuItem::resource(AuditLog::class)->icon('tax'),

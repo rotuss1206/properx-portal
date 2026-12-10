@@ -65,6 +65,10 @@
             'M7 2H17C18.1038 2 19 2.89617 19 4V20C19 21.1038 18.1038 22 17 22H7C5.89617 22 5 21.1038 5 20V4C5 2.89617 5.89617 2 7 2V2',
             'M12 18H12.01',
         ],
+        key: [
+            'M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z',
+            'M16.5 7.5H16.51',
+        ],
     }
 
     // Password reveal icon from the design: a crossed-out eye with gaps in its lines.
@@ -240,16 +244,60 @@
         ])
     }
 
+    // On the code page, for someone who also has a passkey or emailed codes: the portal's own
+    // second step (App\Http\Controllers\Security\SignInVerificationController).
+    function otherWays() {
+        return settings.otherWaysUrl
+            ? h('p', { class: 'ppx-login__back' }, [
+                h('a', { href: settings.otherWaysUrl, class: 'ppx-login__link ppx-login__link--plain' }, 'Sign in another way'),
+            ])
+            : null
+    }
+
+    // Signing in with a passkey (public/portal/passkey.js): one step instead of the password and
+    // a code. The portal's own routes, given by App\Providers\NovaServiceProvider; a browser
+    // without passkeys gets no button. vm.passkey is added to the page's data by restyle().
+    function passkeyButton(vm) {
+        var passkeys = window.PpxPasskey
+
+        if (!passkeys || !passkeys.supported || !settings.passkey) {
+            return []
+        }
+
+        return [
+            h('button', {
+                type: 'button',
+                class: 'ppx-login__sso',
+                disabled: vm.passkey.busy,
+                'aria-busy': vm.passkey.busy ? 'true' : null,
+                'aria-describedby': vm.passkey.error ? 'passkey-error' : null,
+                onClick: function () {
+                    vm.passkey.busy = true
+                    vm.passkey.error = ''
+
+                    passkeys.signIn(settings.passkey).then(function (data) {
+                        window.location.assign(data.redirect)
+                    }).catch(function (problem) {
+                        vm.passkey.busy = false
+                        vm.passkey.error = passkeys.message(problem, false)
+                    })
+                },
+            }, [icon('ppx-login__icon', ICONS.key), h('span', vm.passkey.busy ? 'Waiting for your device…' : 'Sign in with a passkey')]),
+            vm.passkey.error ? h('p', { id: 'passkey-error', class: 'ppx-login__error', role: 'alert' }, vm.passkey.error) : null,
+        ]
+    }
+
     // Placeholder: SSO with external identity providers is out of scope for now.
     function ssoButton(vm) {
         return [
             h('div', { class: 'ppx-login__divider' }, [h('span', vm.__('or'))]),
+        ].concat(passkeyButton(vm)).concat([
             h('button', {
                 type: 'button',
                 class: 'ppx-login__sso',
                 onClick: function () { notice('Single sign-on is not available yet. Please sign in with your email and password.') },
             }, [icon('ppx-login__icon', ICONS.device), h('span', vm.__('Sign in with SSO'))]),
-        ]
+        ])
     }
 
     // Bound to Nova's own "remember" field; the portal ignores it (DisableRememberMe:
@@ -345,7 +393,7 @@
         var data = page.data
 
         page.data = function (instance) {
-            return Object.assign(data.call(this, instance), { revealed: {} })
+            return Object.assign(data.call(this, instance), { revealed: {}, passkey: { busy: false, error: '' } })
         }
 
         page.render = render
@@ -447,7 +495,7 @@
                     onClick: function () { vm.toggleRecovery() },
                 }, vm.__(vm.recovery ? 'Use an authentication code' : 'Use a recovery code')),
                 submitButton(vm, 'Sign in', 'Signing in…'),
-            ], [backToSignIn(vm), helpLine()])
+            ], [otherWays(), backToSignIn(vm), helpLine()])
         })
     }
 

@@ -58,6 +58,13 @@ Schedule::command('app:send-staff-summary')
     ->withoutOverlapping(5)
     ->onOneServer();
 
+// Uploads Livewire held while they were checked (license copies, people CSVs): the portal has its
+// own encrypted copy by then, so the temporary files go within the hour.
+Schedule::command('app:prune-temporary-uploads')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
 // Unfinished agency enrollments are kept for portal.registration.draft_days after their last save;
 // license copies uploaded for people never created go with their files.
 Schedule::command('model:prune', ['--model' => [AgencyRegistrationDraft::class, PendingLicenseFile::class]])

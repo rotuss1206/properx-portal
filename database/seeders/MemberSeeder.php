@@ -19,6 +19,7 @@ use App\Notifications\Member\LicenseDocumentReviewed;
 use App\Notifications\Member\RenewalDue;
 use App\Notifications\Member\TaxDocumentAvailable;
 use Carbon\CarbonInterface;
+use Database\Seeders\Support\DemoGuard;
 use Database\Seeders\Support\DemoPeople;
 use Illuminate\Database\Seeder;
 
@@ -55,6 +56,8 @@ class MemberSeeder extends Seeder
 
     public function run(): void
     {
+        DemoGuard::refuseInProduction(self::class);
+
         for ($index = 1; $index <= self::MEMBERS; $index++) {
             [$first, $last] = DemoPeople::name($index);
             [$user, $created] = DemoPeople::user(sprintf('member%02d@properx.test', $index), "{$first} {$last}", Role::Member);

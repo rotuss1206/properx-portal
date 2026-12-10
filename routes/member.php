@@ -56,6 +56,8 @@ Route::middleware(['web', EnsureMemberArea::class, 'auth', RequireTwoFactor::cla
             ->name('agency.resend');
         // Adding people (Livewire, paid at once) and removing them at the next renewal (G3, G4).
         Route::get('agency/people/add', [AgencyController::class, 'add'])->name('agency.add');
+        // A staff-created agency's first year: its people and the payment (Livewire).
+        Route::get('agency/activate', [AgencyController::class, 'activate'])->name('agency.activate');
         Route::get('agency/people/template.csv', [AgencyController::class, 'template'])->name('agency.people-template');
         Route::post('agency/people/{person}/removal', [AgencyController::class, 'remove'])
             ->whereNumber('person')
@@ -93,6 +95,7 @@ Route::middleware(['web', EnsureMemberArea::class, 'auth', RequireTwoFactor::cla
             ->name('license-documents.destroy');
 
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/clear-read', [NotificationController::class, 'clearRead'])->name('notifications.clear-read');
 
         Route::get('notifications/{notification}', [NotificationController::class, 'open'])
             ->whereUuid('notification')

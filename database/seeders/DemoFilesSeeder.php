@@ -7,6 +7,7 @@ use App\Models\LicenseDocument;
 use App\Models\TaxDocument;
 use App\Services\Documents\DocumentVault;
 use Database\Seeders\Support\DemoFile;
+use Database\Seeders\Support\DemoGuard;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +23,8 @@ class DemoFilesSeeder extends Seeder
 
     public function run(): void
     {
+        DemoGuard::refuseInProduction(self::class);
+
         $disk = Storage::disk(DocumentVault::diskName());
 
         LicenseDocument::query()->each(function (LicenseDocument $document) use ($disk) {

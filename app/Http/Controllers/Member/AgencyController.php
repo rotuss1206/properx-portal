@@ -132,11 +132,26 @@ class AgencyController extends Controller
         return back()->with('status', 'A new invitation was sent to '.$person->fullName().'. Earlier links no longer work.');
     }
 
-    public function add(Request $request): View
+    public function add(Request $request): View|RedirectResponse
     {
-        $this->page($request);
+        // A staff-created agency adds its first people while activating (and paying the first year).
+        if ($this->page($request)->agency->needsActivation()) {
+            return redirect()->route('member.agency.activate');
+        }
 
         return view(self::v2() ? 'member.agency-add-v2' : 'member.agency-add', ['page' => 'agency', 'title' => 'Add people']);
+    }
+
+    /**
+     * "Activate your agency": an agency staff created in Nova, not paid yet (Agency::needsActivation).
+     */
+    public function activate(Request $request): View|RedirectResponse
+    {
+        if (! $this->page($request)->agency->needsActivation()) {
+            return redirect()->route('member.agency');
+        }
+
+        return view('member.agency-activate', ['page' => 'agency', 'title' => 'Activate your agency']);
     }
 
     /**

@@ -87,6 +87,52 @@ class NotificationPanelTest extends TestCase
         $this->assertNull($notification->fresh()->read_at);
     }
 
+    public function test_clear_read_removes_the_members_read_notifications_and_keeps_unread_ones(): void
+    {
+        $member = $this->member();
+        $other = $this->member();
+        $member->notify(new TaxDocumentAvailable(1));
+        $member->notify(new TaxDocumentAvailable(2));
+        $other->notify(new TaxDocumentAvailable(3));
+        $other->notifications()->update(['read_at' => now()]);
+
+        // Nothing read yet: the button is there but hidden.
+        $hidden = '/data-ppx-notify-clear\s+hidden/';
+        $this->assertMatchesRegularExpression($hidden, $this->actingAs($member)->get('/member')->assertOk()->getContent());
+
+        $member->notifications()->first()->markAsRead();
+
+        $this->assertDoesNotMatchRegularExpression($hidden, $this->get('/member')->assertOk()->assertSee('Clear read')->getContent());
+
+        $this->postJson(route('member.notifications.clear-read'))->assertOk()->assertExactJson(['cleared' => 1]);
+
+        $this->assertSame(1, $member->notifications()->count());
+        $this->assertSame(1, $member->unreadNotifications()->count());
+        $this->assertSame(1, $other->notifications()->count());
+
+        // Without JavaScript: a plain form post comes back to the page.
+        $this->from('/member/profile')->post(route('member.notifications.clear-read'))->assertRedirect('/member/profile');
+        $this->assertSame(1, $member->notifications()->count());
+    }
+
+    public function test_the_header_has_a_help_panel_with_the_teams_phone_and_email(): void
+    {
+        config(['portal.help' => ['phone' => '888-338-1720', 'email' => 'help@example.test'], 'portal.brand.support_url' => null]);
+
+        $this->actingAs($this->member())->get('/member')->assertOk()
+            ->assertSee('aria-controls="ppx-help-menu"', false)
+            ->assertSee('href="tel:+18883381720"', false)
+            ->assertSee('href="mailto:help@example.test"', false)
+            ->assertDontSee('Contact support');
+
+        // Only an https:// or mailto: address becomes the "Contact support" link.
+        config(['portal.brand.support_url' => 'javascript:alert(1)']);
+        $this->get('/member')->assertDontSee('Contact support');
+
+        config(['portal.brand.support_url' => 'https://properx.org/contact/']);
+        $this->get('/member')->assertSee('Contact support')->assertSee('href="https://properx.org/contact/"', false);
+    }
+
     public function test_mark_all_read_clears_the_members_own_notifications(): void
     {
         $member = $this->member();

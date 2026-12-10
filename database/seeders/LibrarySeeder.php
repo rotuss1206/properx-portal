@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\LibraryDocument;
+use Database\Seeders\Support\DemoGuard;
 use Database\Seeders\Support\DemoPeople;
 use Illuminate\Database\Seeder;
 
@@ -33,6 +34,8 @@ class LibrarySeeder extends Seeder
 
     public function run(): void
     {
+        DemoGuard::refuseInProduction(self::class);
+
         foreach (self::DOCUMENTS as $position => [$title, $category, $description, $published]) {
             LibraryDocument::query()->firstOrCreate(['title' => $title], [
                 'category' => $category,

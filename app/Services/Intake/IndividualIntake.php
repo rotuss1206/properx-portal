@@ -7,6 +7,7 @@ use App\Jobs\SyncStripeSubscription;
 use App\Models\AuditLog;
 use App\Models\IntakeSubmission;
 use App\Models\MemberProfile;
+use App\Models\PartnerCode;
 use App\Models\User;
 use App\Notifications\MemberInvited;
 use App\Services\Memberships\RejoinRule;
@@ -157,6 +158,7 @@ class IndividualIntake
         $profile->user()->associate($user);
         $conflicts = array_merge($conflicts, $this->fillStripeIds($profile, $data));
         $profile->save();
+        $profile->creditPartner(PartnerCode::findByCode(self::partnerCode($data)));
         $this->stripeEvents->applyPendingEvents($profile, $serviceAccount);
 
         AuditLog::record('member_intake_'.$outcome, $profile, $serviceAccount, array_filter([
@@ -204,6 +206,7 @@ class IndividualIntake
 
         $conflicts = array_merge($conflicts, $this->fillStripeIds($profile, $data));
         $profile->save();
+        $profile->creditPartner(PartnerCode::findByCode(self::partnerCode($data)));
         $this->stripeEvents->applyPendingEvents($profile, $serviceAccount);
 
         AuditLog::record('member_intake_linked', $profile, $serviceAccount, array_filter([
@@ -302,7 +305,8 @@ class IndividualIntake
      * The two-letter code for a state's code or full name (the form sends the name).
      */
     /**
-     * The partner code typed on the application (MGA/FMO), for reporting in the audit log only.
+     * The partner code on the application (MGA/FMO): reporting only, in the audit log and as the
+     * member's partner (MemberProfile::creditPartner); the price was settled on properx.org.
      *
      * @param  array<string, mixed>  $data
      */

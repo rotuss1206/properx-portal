@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BenefitEnrollment;
 use App\Models\IntakeSubmission;
 use App\Rules\UsPhone;
 use App\Services\Intake\AgencyHandoff;
+use App\Services\Intake\BenefitEnrollmentIntake;
 use App\Services\Intake\IndividualCancellation;
 use App\Services\Intake\IndividualIntake;
 use App\Services\Intake\IndividualLicenseCopy;
+use App\Services\Intake\PartnerOptInIntake;
 use App\Services\ServiceAccount;
 use App\Services\StaffAlerts;
 use Illuminate\Http\JsonResponse;
@@ -246,9 +249,102 @@ class IntakeController extends Controller
         return response()->json(['status' => 'ok']);
     }
 
+    /**
+     * An agent opted in on a partner's page on properx.org ("Yes, keep me in the loop"): the
+     * partner sees the name (last name, first initial) and the month. 200 also for a repeat and for
+     * a code that is no partner here (nothing to retry); the email is kept as a blind index only.
+     */
+    public function partnerOptIn(Request $request, PartnerOptInIntake $optIns, ServiceAccount $serviceAccounts): JsonResponse
+    {
+        abort_unless(config('portal.intake.enabled'), Response::HTTP_NOT_FOUND);
+
+        if (! $this->signatureIsValid($request)) {
+            StaffAlerts::integrationRefused($this->source($request), 'signature');
+
+            return response()->json(['error' => 'Unauthorized.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        $validator = Validator::make(is_array($data) ? $data : [], [
+            'entry_id' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
+            'partner_code' => ['required', 'string', 'max:50'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'opted_in_at' => ['nullable', 'date'],
+        ]);
+
+        if ($validator->fails()) {
+            StaffAlerts::integrationRefused($this->source($request), 'validation', $validator->errors()->keys());
+
+            return response()->json(['message' => 'Validation failed.', 'fields' => $validator->errors()->keys()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $serviceAccount = $serviceAccounts->user();
+
+        if ($serviceAccount === null || ! $serviceAccount->checkPermissionTo('members.intake.create')) {
+            Log::critical('Partner opt-in intake cannot run: no API Service account with the intake permission.');
+
+            return response()->json(['error' => 'Service account unavailable.'], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        Auth::setUser($serviceAccount);
+
+        return response()->json($optIns->handle($validator->validated(), $serviceAccount));
+    }
+
+    /**
+     * Someone completed the group health enrollment form on my-benefits.net. Only the email, the
+     * benefit and the date are sent: nothing of the enrollment itself. Signed like the calls from
+     * properx.org, with my-benefits.net's own secret (BENEFITS_INTAKE_SECRET; empty: 404). 200 also
+     * for a repeat and for an email that is no member (it may become one; nothing to retry).
+     */
+    public function benefitEnrollment(Request $request, BenefitEnrollmentIntake $enrollments, ServiceAccount $serviceAccounts): JsonResponse
+    {
+        $secret = (string) config('portal.intake.benefits_secret');
+
+        abort_unless(config('portal.intake.enabled') && $secret !== '', Response::HTTP_NOT_FOUND);
+
+        if (! $this->signatureIsValid($request, $secret)) {
+            StaffAlerts::integrationRefused($this->source($request), 'signature');
+
+            return response()->json(['error' => 'Unauthorized.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        $validator = Validator::make(is_array($data) ? $data : [], [
+            'entry_id' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'benefit' => ['required', 'string', Rule::in([BenefitEnrollment::HEALTH])],
+            'enrolled_at' => ['nullable', 'date'],
+        ]);
+
+        if ($validator->fails()) {
+            StaffAlerts::integrationRefused($this->source($request), 'validation', $validator->errors()->keys());
+
+            return response()->json(['message' => 'Validation failed.', 'fields' => $validator->errors()->keys()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $serviceAccount = $serviceAccounts->user();
+
+        if ($serviceAccount === null || ! $serviceAccount->checkPermissionTo('members.intake.create')) {
+            Log::critical('Benefit enrollment intake cannot run: no API Service account with the intake permission.');
+
+            return response()->json(['error' => 'Service account unavailable.'], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        Auth::setUser($serviceAccount);
+
+        return response()->json($enrollments->handle($validator->validated(), $serviceAccount));
+    }
+
     private function source(Request $request): string
     {
         return match (true) {
+            $request->routeIs('intake.benefit-enrollment') => 'benefits_enrollment',
+            $request->routeIs('intake.partner-opt-in') => 'wordpress_partner_opt_in',
             $request->routeIs('intake.cancellation') => 'wordpress_cancellation',
             $request->routeIs('intake.agency-start') => 'wordpress_agency_start',
             $request->routeIs('intake.license-copy') => 'wordpress_license_copy',
@@ -256,9 +352,9 @@ class IntakeController extends Controller
         };
     }
 
-    private function signatureIsValid(Request $request): bool
+    private function signatureIsValid(Request $request, ?string $secret = null): bool
     {
-        $secret = (string) config('portal.intake.secret');
+        $secret ??= (string) config('portal.intake.secret');
         $timestamp = (string) $request->header('X-Timestamp');
         $signature = (string) $request->header('X-Signature');
 

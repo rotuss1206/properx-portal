@@ -14,6 +14,8 @@ enum Role: string
     /** Layered on Member: the admin of one agency, limited to that agency. */
     case AgencyPrincipal = 'Agency Principal';
     case ApiService = 'API Service';
+    /** A login of an MGA/FMO partner: the partner area (/partner) only, never Nova or /member. */
+    case Partner = 'Partner';
 
     /**
      * @return list<self>

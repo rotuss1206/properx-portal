@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -47,16 +48,19 @@ class PaymentOverdueReminder extends Notification implements ShouldQueue
         $date = CarbonImmutable::parse($this->accessEndsOn)->format('F j, Y');
         $agency = $this->kind === RenewalReminder::AGENCY;
 
-        return (new MailMessage)
-            ->subject('Reminder: your ProPerX Alliance renewal payment is overdue')
-            ->greeting('Hello,')
+        $mail = $agency
+            ? AgencyMail::message("Update your payment by {$date} to keep everyone’s access.")->greeting('We couldn’t process your renewal.')
+            : (new MailMessage)->greeting('Hello,');
+
+        $mail->subject('Reminder: your ProPerX Alliance renewal payment is overdue')
             ->line($agency
                 ? "We could not collect your agency's renewal payment. Everyone keeps access until {$date}."
                 : "We could not collect your renewal payment. You keep access until {$date}.")
             ->line($agency
                 ? 'Please pay before then, or the membership expires and your people lose access to their certificates, the library and documents.'
                 : 'Please pay before then, or your membership expires and your certificate, the library and documents close.')
-            ->action('Pay now', route('member.billing'))
-            ->salutation("Regards,\nProPerX Alliance");
+            ->action($agency ? 'Update payment' : 'Pay now', route('member.billing'));
+
+        return $agency ? $mail : $mail->salutation("Regards,\nProPerX Alliance");
     }
 }

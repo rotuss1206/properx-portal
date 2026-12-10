@@ -3,10 +3,16 @@
 namespace App\Providers;
 
 use App\Auth\KeepConfirmedTwoFactorSecret;
+use App\Auth\KeepLastPasskey;
 use App\Auth\KeepRequiredTwoFactor;
 use App\Auth\LoginRateLimiter;
+use App\Auth\RedirectToSecondStep;
 use App\Auth\SignInResponse;
+use App\Http\Middleware\RejectDisabledAccounts;
 use App\Mail\AcsTransportFactory;
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Support\ProductionSafeguards;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -14,12 +20,18 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
+use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
 use Laravel\Nova\Nova;
+use Laravel\Passkeys\Actions\DeletePasskey;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
+use Laravel\Passkeys\Passkeys;
 use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
@@ -44,6 +56,17 @@ class AppServiceProvider extends ServiceProvider
         // Extended, not bound: Nova binds its own responses later, while serving a request.
         $this->app->extend(LoginResponse::class, fn () => new SignInResponse);
         $this->app->extend(TwoFactorLoginResponse::class, fn () => new SignInResponse);
+        $this->app->extend(PasskeyLoginResponse::class, fn () => new SignInResponse);
+
+        // After the password: Fortify's code page for the authenticator app, the portal's own
+        // second step for people whose method is a passkey or emailed codes.
+        $this->app->extend(RedirectIfTwoFactorAuthenticatable::class, fn ($action, $app) => $app->make(RedirectToSecondStep::class));
+
+        // A person's last two-factor method stays, whichever route asks to delete it.
+        $this->app->bind(DeletePasskey::class, KeepLastPasskey::class);
+
+        // Production never runs with weaker session or database settings than the platform promises.
+        ProductionSafeguards::apply($this->app);
     }
 
     /**
@@ -51,6 +74,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Every password form (Nova, the member and partner areas, invitations, resets).
+        Password::defaults(fn () => Password::min((int) config('portal.security.password_min_length')));
+
         // Mail goes through Azure Communication Services only (KEENEY platform rule).
         Mail::extend('azure', fn (array $config) => AcsTransportFactory::fromConnectionString($config['connection_string'] ?? null));
 
@@ -61,6 +87,29 @@ class AppServiceProvider extends ServiceProvider
         // Guessing TOTP codes: 5 tries per minute per pending login.
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by('2fa|'.($request->session()->get('login.id') ?? $request->ip()));
+        });
+
+        // The portal's own second step (emailed and recovery codes), with a message on the page.
+        RateLimiter::for('sign-in-verification', function (Request $request) {
+            return Limit::perMinute(5)->by('2fa|'.($request->session()->get('login.id') ?? $request->ip()))->response(
+                fn () => back()->withErrors(['code' => 'Too many attempts. Wait a minute and try again.'])
+            );
+        });
+
+        // Passkey sign-in: nothing to guess, so this only keeps the endpoint from being hammered.
+        RateLimiter::for('passkey-sign-in', function (Request $request) {
+            return Limit::perMinute(10)->by('passkey|'.$request->ip());
+        });
+
+        // A passkey proves who is signing in, not that the account is still open.
+        Passkeys::authorizeLoginUsing(function (Request $request, $user) {
+            if ($user instanceof User && $user->isDisabled()) {
+                AuditLog::record('disabled_account_refused', $user, $user);
+
+                throw ValidationException::withMessages(['credential' => RejectDisabledAccounts::MESSAGE]);
+            }
+
+            return true;
         });
 
         // Public agency enrollment: page loads and Livewire round trips, per IP.

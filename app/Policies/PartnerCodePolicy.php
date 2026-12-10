@@ -28,13 +28,19 @@ class PartnerCodePolicy
     }
 
     /**
-     * A code that agencies enrolled with is kept for the record; deactivate it instead.
+     * A code that agencies enrolled with is kept for the record; deactivate it instead. The same
+     * goes for a partner with results or logins: deleting it would erase its opt-ins and the
+     * credit for its members.
      */
     public function delete(User $user, PartnerCode $partnerCode): bool
     {
         $used = $partnerCode->agencies_count ?? $partnerCode->agencies()->count();
 
-        return $user->checkPermissionTo('partner-codes.manage') && $used === 0;
+        return $user->checkPermissionTo('partner-codes.manage')
+            && $used === 0
+            && ! $partnerCode->memberProfiles()->exists()
+            && ! $partnerCode->optIns()->exists()
+            && ! $partnerCode->users()->exists();
     }
 
     public function restore(User $user, PartnerCode $partnerCode): bool

@@ -328,6 +328,8 @@
             element.querySelectorAll('.is-unread').forEach(function (item) { item.classList.remove('is-unread') })
             element.querySelectorAll('.ppx-notify__dot').forEach(function (dot) { dot.remove() })
             element.querySelectorAll('[data-ppx-notify-count], [data-ppx-notify-readall]').forEach(function (node) { node.hidden = true })
+            // Everything is read now, so there is something to clear.
+            element.querySelectorAll('[data-ppx-notify-clear]').forEach(function (node) { node.hidden = false })
         }
 
         document.querySelectorAll('[data-ppx-notify-toggle]').forEach(function (bell) {

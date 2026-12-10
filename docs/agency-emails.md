@@ -6,13 +6,49 @@ under each email.
 
 ## How these emails are sent
 
-- **Sender and look.** Every email comes from the portal's sender address, *ProPerX Alliance*. It uses the
-  portal's email layout: the ProPerX Alliance logo embedded in the message (no remote images), a white card
-  and a footer.
-- **What they never contain.** No subject line contains personal data. No body names anyone, and none
-  contains an NPN, license data or agency identifiers, with one exception: the agency owner's welcome (0)
-  greets the owner by first name, as the client's template does. The receipt (1) is the only email with
-  figures: the amounts paid and the renewal date.
+- **Sender and look.** Every email comes from the portal's sender address, *ProPerX Alliance*. Since
+  2026-12-08 the agency emails have their own frame (Figma 13:221): a navy band with the white ProPerX
+  Alliance logo embedded in the message (no remote images), a white card on a light blue page, a navy heading
+  instead of "Hello,", figures in a grey box, a yellow button, "Questions? Call 888-388-1720." and a footer
+  "ProPerX Alliance · <mailing address>" (the address only once it is set) with the reason the reader gets
+  the email. No "Regards," line. Members' other emails keep the portal's frame.
+- **What they never contain.** No subject line contains personal data. No body names anyone other than the
+  reader, and none contains an NPN, license data or agency identifiers. The agency owner's welcome (0) and the
+  receipt (1) greet the principal by first name (approved by the client); other people appear only as counts
+  ("3 people added"). The receipts (1, 13), the renewal reminder (9) and the staff notice (6) carry figures.
+
+**Current headings and buttons** (the drafts below keep the approved body wording; where they differ in
+greeting, heading or button, this table is what is sent):
+
+| Email | Heading | Button |
+|---|---|---|
+| 1. Receipt and account setup | Your agency is enrolled, <first name>. | Set up my account |
+| 2. Invitation | Your agency added you to ProPerX Alliance. | Set up my account |
+| 3. Reminder, day 3 and day 7 | Your ProPerX membership is waiting. (day 7 adds "We've let your agency's principal know.") | Set up my account |
+| 4. Copy of the day-7 reminder | Invitations not yet accepted. | View roster |
+| 5. New invitation requested | A new invitation was requested. | View roster |
+| 6. New agency enrolled (staff) | A new agency just enrolled. (no phone line) | View agency |
+| 7. License needs attention (principal) | We couldn't verify a license on your roster. | Fix details |
+| 8. Your license needs attention (on an agency) | We couldn't verify your license. | Fix details |
+| 9. Renewal reminder (agency) | Your membership renews in N days. | Review renewal |
+| 10. Renewal payment overdue (agency) | We couldn't process your renewal. | Update payment |
+| 11. Membership expired (agency) | Your agency's membership has expired. | Renew my membership |
+| 12. Agency membership ended | Your agency's membership has ended. | Continue individually |
+| 13. People added | Your roster changed. | View roster |
+| 14. Membership through the agency ending | Your agency membership is ending. | Apply as an individual member |
+| 15. Agency membership will not renew | Your agency's membership will not renew. | Continue individually |
+| 16. Moved into an agency | Your membership is now through your agency. | Open the member portal |
+| 17. A member was moved to your agency | Your roster changed. | View roster |
+| Payment failed | We couldn't process your payment. | Update payment |
+| Bank payment failed | Your bank payment didn't go through. | Continue enrollment |
+| Continue link | Your agency enrollment is saved. | Continue enrollment |
+| Membership canceled | Your agency's membership has been canceled. | Open the member portal |
+| Activation invite (agency staff set up; Kevin's `AgencyActivationInvite`, names the agency) | Your agency is ready to activate, <first name>. | Activate my agency |
+| Receipt after activation (`AgencyWelcome` without a link) | Your agency is active, <first name>. | Open my agency |
+| Bank payment failed during activation | Your bank payment didn't go through. | Activate my agency |
+| Agency activated (staff) | An agency was activated. (no phone line) | Open the agency |
+
+Individual members' versions of 8 to 11 keep the portal's frame and their "Hello," / "Regards," wording.
 - **Links.** Each person's link is single-use and expires after **14 days**. The portal stores only a
   fingerprint (hash) of the link, never the link itself. A reminder sends a new link for the same invitation,
   with the same expiry date. When staff resend an invitation, every earlier link stops working.

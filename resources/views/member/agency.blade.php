@@ -13,9 +13,20 @@
         <div class="ppx-agency__intro">
             <p class="ppx-docs__lead">Your agency’s membership, its people and its details.</p>
             <div class="ppx-agency__add">
-                <x-ppx.button variant="primary" icon="profile" :href="route('member.agency.add')">Add people</x-ppx.button>
+                @if ($agency->needsActivation())
+                    <x-ppx.button variant="primary" icon="profile" :href="route('member.agency.activate')">Activate your agency</x-ppx.button>
+                @else
+                    <x-ppx.button variant="primary" icon="profile" :href="route('member.agency.add')">Add people</x-ppx.button>
+                @endif
             </div>
         </div>
+
+        @if ($agency->needsActivation())
+            <p class="ppx-notice ppx-notice--info" role="status">
+                ProPerX has set up your agency. To make it active, add the people joining with you (at least one more person) and pay the first year's dues.
+                <a href="{{ route('member.agency.activate') }}">Activate your agency</a>
+            </p>
+        @endif
 
         @if (session('status'))
             <p class="ppx-notice ppx-notice--success" role="status">{{ session('status') }}</p>

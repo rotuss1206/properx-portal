@@ -157,6 +157,26 @@ class AgencyRegistrationWizardTest extends TestCase
 
     // Screen 1 · Membership type and partner code
 
+    public function test_screen_1_lists_what_to_have_ready_with_the_people_template(): void
+    {
+        config(['agency.require_license_copy' => true]);
+
+        Livewire::test(Wizard::class)
+            ->assertSee('Enrolling your agency? Have these ready')
+            ->assertSee('legal name, legal (street) address, main phone and billing email')
+            ->assertSee('a copy of their license')
+            ->assertSee('a card or bank account (ACH)')
+            ->assertSee(route('join.agency.people-template'), false);
+
+        // Without the license-copy rule the checklist does not ask for copies.
+        config(['agency.require_license_copy' => false]);
+
+        Livewire::test(Wizard::class)
+            ->assertSee('Enrolling your agency? Have these ready')
+            ->assertDontSee('copy of your license')
+            ->assertDontSee('a copy of their license');
+    }
+
     public function test_just_me_is_a_choice_that_leaves_for_the_individual_application(): void
     {
         config(['portal.registration.individual_url' => 'https://www.properx.example/apply']);
@@ -1024,7 +1044,8 @@ class AgencyRegistrationWizardTest extends TestCase
 
         $this->assertSame('Continue your ProPerX Alliance agency enrollment', $mail->subject);
         $this->assertStringContainsString(e($url), $html);
-        $this->assertStringContainsString('src="cid:properx-logo"', $html);
+        // The agency emails' frame (AgencyMail): the white logo on the navy band.
+        $this->assertStringContainsString('src="cid:properx-white-logo"', $html);
         $this->assertStringContainsString('The link works once.', $html);
 
         foreach (['Lone Star', 'Dana', 'Whitfield', 'dana@', '18273645', 'Priya', '$318', 'Agency Plus'] as $private) {

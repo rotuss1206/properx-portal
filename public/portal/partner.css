@@ -1,0 +1,68 @@
+/*
+ * Partner area (/partner): the few classes of its own. Layout, cards, tables, forms and badges
+ * are the member area's (tokens.css, components.css, member.css).
+ */
+
+/* Four cards: the partner, opted in, joined, group health. */
+.ppx-stats--partner { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.ppx-partner .ppx-stat__eyebrow { margin-right: 44px; }
+
+.ppx-partner__summary { margin: 0; padding: 0 22px 12px; color: var(--ppx-muted); font-size: 13px; }
+
+.ppx-partner__table td:first-child { color: var(--ppx-ink); font-weight: 500; }
+
+.ppx-partner__footnote { margin: 0; color: var(--ppx-muted); font-size: 13px; }
+
+.ppx-partner__note { margin: 0; padding: 4px 22px 16px; color: var(--ppx-muted); font-size: 13px; }
+
+.ppx-partner__note--flush { padding: 12px 0 4px; }
+
+/* Share kit */
+
+.ppx-partner__copy-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+.ppx-partner__qr { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 4px 22px 20px; }
+
+.ppx-partner__qr-image { width: 160px; height: 160px; border: 1px solid var(--ppx-line); border-radius: var(--ppx-radius); background: #fff; }
+
+.ppx-partner__qr-text { flex: 1 1 280px; min-width: 0; color: var(--ppx-text); font-size: 14px; }
+
+.ppx-partner__qr-text p { margin: 0 0 12px; }
+
+.ppx-partner__qr-text .ppx-docs__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+
+.ppx-partner__message { padding: 0 22px 20px; }
+
+.ppx-partner__message .ppx-partner__note { padding: 0 0 12px; }
+
+.ppx-partner__subject { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; color: var(--ppx-ink); font-size: 14px; }
+
+.ppx-partner__subject-label { color: var(--ppx-muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.ppx-partner__text { width: 100%; min-height: 0; font-family: var(--ppx-body); font-size: 14px; line-height: 1.5; resize: vertical; }
+
+/* Account */
+
+.ppx-partner__logo { margin: 12px 0 4px; }
+
+.ppx-partner__logo img { display: block; max-width: 280px; max-height: 120px; padding: 12px; border: 1px solid var(--ppx-line); border-radius: var(--ppx-radius); background: #fff; }
+
+.ppx-partner__upload { display: grid; gap: 8px; max-width: 520px; padding-top: 12px; }
+
+@media (max-width: 1279px) {
+    .ppx-stats--partner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 767px) {
+    .ppx-stats--partner { grid-template-columns: minmax(0, 1fr); }
+
+    .ppx-partner__summary,
+    .ppx-partner__note { padding-left: 16px; padding-right: 16px; }
+
+    .ppx-partner__note--flush,
+    .ppx-partner__message .ppx-partner__note { padding-left: 0; padding-right: 0; }
+
+    .ppx-partner__qr,
+    .ppx-partner__message { padding-left: 16px; padding-right: 16px; }
+}

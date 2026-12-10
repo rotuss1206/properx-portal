@@ -15,7 +15,7 @@ class AgencyObserver
     /**
      * Maintained by the system rather than edited by a person.
      */
-    private const SYSTEM_ATTRIBUTES = ['headcount', 'updated_at', 'agency_npn_index', 'fein_index'];
+    private const SYSTEM_ATTRIBUTES = ['headcount', 'updated_at', 'agency_npn_index', 'fein_index', 'activation', 'activation_invited_at'];
 
     public function created(Agency $agency): void
     {

@@ -4,7 +4,7 @@
     <p class="lead">Your agency has enrolled you in ProPerX Alliance. Setting up your member account takes three short steps:</p>
     <ol class="steps-mini">
         <li class="now">Choose a password</li>
-        <li>Turn on two-factor sign-in with an authenticator app</li>
+        <li>Turn on two-factor sign-in (a passkey or an authenticator app)</li>
         <li>Check your details and accept the terms</li>
     </ol>
 

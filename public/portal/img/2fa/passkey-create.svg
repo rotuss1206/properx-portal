@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" width="160" height="110" role="img" aria-label="A browser window with a Create passkey button">
+  <rect width="160" height="110" rx="10" fill="#e4edf7"/>
+  <rect x="14" y="14" width="132" height="82" rx="7" fill="#fff" stroke="#0f3b66" stroke-width="2.500"/>
+  <path d="M14 30h132" stroke="#0f3b66" stroke-width="2"/>
+  <circle cx="23" cy="22" r="2.500" fill="#cdd6e0"/><circle cx="31" cy="22" r="2.500" fill="#cdd6e0"/><circle cx="39" cy="22" r="2.500" fill="#cdd6e0"/>
+  <rect x="28" y="40" width="58" height="5" rx="2.500" fill="#cdd6e0"/>
+  <rect x="28" y="50" width="104" height="12" rx="4" fill="#f6f8fb" stroke="#cdd6e0"/>
+  <rect x="33" y="54" width="40" height="4" rx="2" fill="#9aa7b4"/>
+  <rect x="56" y="70" width="76" height="17" rx="6" fill="#ffd24d"/>
+  <circle cx="68" cy="78.500" r="3.600" fill="none" stroke="#0a2d4b" stroke-width="2"/>
+  <path d="M71.600 78.500h8m-2.600 0v3m-3-3v2.200" stroke="#0a2d4b" stroke-width="2" stroke-linecap="round"/>
+  <text x="85" y="81.500" font-family="Arial, Helvetica, sans-serif" font-size="7.500" font-weight="700" fill="#0a2d4b">Create passkey</text>
+  <path d="M126 84l2.500 13 3.500-4.500 5.500-.500z" fill="#0a2d4b" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/>
+</svg>

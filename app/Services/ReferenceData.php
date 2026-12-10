@@ -68,6 +68,11 @@ class ReferenceData
             'own-agency.view',
             'own-agency.manage',
         ],
+        // A partner login: its own partner's results, share kit and details (App\Http\Middleware\EnsurePartnerArea).
+        RoleName::Partner->value => [
+            'own-partner.view',
+            'own-partner.manage',
+        ],
         RoleName::ApiService->value => [
             'webhooks.stripe.handle',
             'members.payment-status.update',

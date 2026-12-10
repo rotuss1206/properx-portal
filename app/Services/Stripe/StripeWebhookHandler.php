@@ -41,7 +41,7 @@ class StripeWebhookHandler
 
     /**
      * @return string Outcome: duplicate, ignored, unmatched, stale, unchanged or updated; for agencies
-     *                (AgencyStripeEvents) agency_enrolled, agency_paid, agency_payment_failed, agency_unmatched or agency_ignored.
+     *                (AgencyStripeEvents) agency_enrolled, agency_activated, agency_paid, agency_payment_failed, agency_unmatched or agency_ignored.
      */
     public function handle(Event $event, User $serviceAccount): string
     {

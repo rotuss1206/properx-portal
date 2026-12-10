@@ -60,6 +60,107 @@ class AgencyEnrollment
     }
 
     /**
+     * The paid first year of an agency staff created in Nova (Agency::needsActivation), from the
+     * snapshot its principal's payment started with (agencies.activation): the agency gets its
+     * Stripe customer, subscription, tier and paid period and becomes active; the people on the
+     * list are created and invited; the principal, whose account already exists, gets the welcome
+     * and the receipt without a setup link; staff are told. Whoever comes first, the page or the
+     * webhook, does it (the same lock as complete()); the other finds it done.
+     *
+     * @return array{agency: Agency, created: bool}
+     */
+    public function activate(Agency $agency, string $subscriptionId, string $customerId, ?CarbonInterface $paidThrough, ?CarbonInterface $paidAt = null): array
+    {
+        return Cache::lock('agency-enrollment:'.$subscriptionId, 30)->block(15, function () use ($agency, $subscriptionId, $customerId, $paidThrough, $paidAt) {
+            $agency = $agency->fresh();
+
+            if ($agency === null) {
+                throw new LogicException('The agency being activated is gone.');
+            }
+
+            if ($agency->stripe_subscription_id === $subscriptionId) {
+                return ['agency' => $agency, 'created' => false];
+            }
+
+            $snapshot = $agency->activation['snapshot'] ?? null;
+
+            if (! $agency->needsActivation() || ! is_array($snapshot) || ($agency->activation['subscription'] ?? null) !== $subscriptionId) {
+                throw new LogicException('The agency has no activation waiting for this subscription.');
+            }
+
+            $added = DB::transaction(fn () => $this->fillActivated($agency, $snapshot, $subscriptionId, $customerId, $paidThrough, $paidAt ?? now()));
+
+            foreach ($added as $user) {
+                if ($user->memberProfile !== null) {
+                    SendAgencyInvitation::dispatch($user->memberProfile->getKey());
+                }
+            }
+
+            app(AgencyInvitations::class)->welcomeActivatedPrincipal($agency, self::receipt($snapshot));
+            app(AgencyInvitations::class)->announceEnrollment($agency, activated: true);
+
+            return ['agency' => $agency, 'created' => true];
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @return list<User> the people created (not the principal, who already has an account)
+     */
+    private function fillActivated(Agency $agency, array $snapshot, string $subscriptionId, string $customerId, ?CarbonInterface $paidThrough, CarbonInterface $paidAt): array
+    {
+        $quote = $snapshot['quote'];
+
+        $agency->forceFill([
+            'tier' => $quote['tier'],
+            'rate_type' => $quote['rate_type'],
+            'partner_code_id' => $quote['partner_code_id'] ?? null,
+            'stripe_customer_id' => $customerId,
+            'stripe_subscription_id' => $subscriptionId,
+            'paid_through_at' => $paidThrough,
+            'status' => AgencyStatus::Active,
+            'billed_headcount' => (int) ($quote['seats'] ?? $quote['headcount']),
+            'payment_event_at' => $paidAt,
+            'paid_event_at' => $paidAt,
+            'activation' => null,
+        ])->save();
+
+        $added = [];
+        $skipped = 0;
+
+        foreach ($snapshot['people']['rows'] ?? [] as $row) {
+            $user = $this->createPerson($agency, $row + ['phone' => null, 'principal' => false], [PendingLicenseFile::OWNER_AGENCY, $agency->getKey()]);
+
+            if ($user === null) {
+                $skipped++;
+
+                continue;
+            }
+
+            $added[] = $user;
+        }
+
+        $agency->syncHeadcount();
+
+        AuditLog::record('agency_activated', $agency, details: array_filter([
+            'tier' => $quote['tier'],
+            'rate_type' => $quote['rate_type'],
+            'headcount' => $quote['headcount'],
+            'seats' => $quote['seats'] ?? null,
+            'partner_rate_applied' => (bool) ($quote['partner_rate_applied'] ?? false),
+            'amount' => $quote['subtotal'],
+            'surcharge' => $quote['surcharge'],
+            'payment_method' => $snapshot['payment_method']['type'] ?? null,
+            'consents_version' => $snapshot['consents']['version'] ?? null,
+            'consents_given_at' => $snapshot['consents']['given_at'] ?? [],
+            // People whose email or NPN was taken between the review and the payment; staff add them.
+            'people_not_created' => $skipped,
+        ], fn ($value) => $value !== null && $value !== []));
+
+        return $added;
+    }
+
+    /**
      * @param  array<string, mixed>  $snapshot
      */
     private function create(AgencyRegistrationDraft $draft, array $snapshot, string $subscriptionId, string $customerId, ?CarbonInterface $paidThrough, CarbonInterface $paidAt): Agency

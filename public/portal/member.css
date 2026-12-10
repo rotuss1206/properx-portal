@@ -554,6 +554,9 @@ body.ppx-member {
 
 .ppx-profile__text { margin: 0 0 8px; color: var(--ppx-muted); font-size: 13px; }
 
+/* One two-factor method with its rating (member/profile/security.blade.php). */
+.ppx-profile__method { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+
 .ppx-profile__text--lead { margin: 6px 0 12px; }
 
 .ppx-profile__license-note { margin: 0 22px 18px; }
@@ -1126,6 +1129,13 @@ body.ppx-member {
 .ppx-add__sum .ppx-docs__fact dd.ppx-add__method { flex: 0 1 auto; white-space: normal; }
 
 .ppx-add__total { font-weight: 700; }
+
+/* Activate your agency: the consents and Stripe's Payment Element. */
+.ppx-add__consents { display: grid; gap: 8px; max-width: 640px; margin: 0; padding: 0; border: 0; }
+
+.ppx-add__consents .ppx-check { align-items: flex-start; }
+
+.ppx-add__payment { max-width: 560px; }
 
 .ppx-agency__muted { color: var(--ppx-subtle); font-size: 12px; white-space: nowrap; }
 

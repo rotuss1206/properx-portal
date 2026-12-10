@@ -390,6 +390,14 @@ body.jv2 { margin: 0; min-height: 100vh; background: var(--jv2-page); color: var
 .jv2-partner .jv2-input { max-width: 360px; }
 .jv2-partner .jv2-input.is-applied { border-color: var(--jv2-green); }
 .jv2-partner .jv2-hint { margin-top: 4px; font-size: 14px; line-height: 21px; }
+/* Screen 1: "Have these ready" (no frame in Figma; content kept from V1), in a section like the partner code */
+.jv2-ready { padding: 18px 20px 17px; }
+.jv2-ready h2 { margin: 0 0 8px; font: 600 16px/24px var(--jv2-sans); color: var(--jv2-navy); }
+.jv2-ready ul { margin: 0 0 8px; padding-left: 20px; font-size: 14px; line-height: 21px; }
+.jv2-ready li + li { margin-top: 4px; }
+.jv2-ready strong { color: var(--jv2-ink); }
+.jv2-ready .jv2-hint { margin: 0; font-size: 14px; line-height: 21px; color: var(--jv2-muted); }
+.jv2-ready a { color: var(--jv2-navy); }
 .jv2-applied { margin: 2px 0 0; max-width: 360px; font-size: 14px; line-height: 21px; color: var(--jv2-green-ink); }
 
 /* Screen 2: tier cards (Figma 10:454), 250 px tall, the selected one navy with a shadow */

@@ -74,6 +74,10 @@
         /* Screen 1: the individual application is a link to the marketing site, not a choice here. */
         .choices-single { grid-template-columns: 1fr !important; }
         .individual { margin: 14px 0 22px; font-size: 14px; color: #374151; }
+        .before-start { margin-top: 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: #f9fafb; }
+        .before-start h3 { margin: 0 0 8px; }
+        .before-start ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: #374151; }
+        .before-start li + li { margin-top: 4px; }
         .external { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
         .external svg { flex: none; }
         .saved-note { margin: 16px 0 0; font-size: 12px; color: var(--muted); text-align: center; }

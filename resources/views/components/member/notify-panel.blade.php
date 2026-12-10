@@ -2,7 +2,8 @@
     The notifications panel (right column of the mockups), opened by the header bell on every
     member page: public/portal/notify.css + notify.js (the same panel runs in Nova, drawn by
     resources/js/nova/header.js). Opening a notification marks it read (member.notifications.open);
-    "Mark all read" posts member.notifications.read-all. Nothing is marked read just by showing it.
+    "Mark all read" posts member.notifications.read-all, "Clear read" member.notifications.clear-read
+    (removes the read ones). Nothing is marked read just by showing it.
     The "extra" slot holds the dashboard's upload form.
 --}}
 @props(['extra' => null])
@@ -10,6 +11,7 @@
     $user = auth()->user();
     $items = \App\Member\NotificationFeed::latest($user);
     $unread = \App\Member\NotificationFeed::unreadCount($user);
+    $anyRead = $user->readNotifications()->exists();
 @endphp
 <div class="ppx-notify-backdrop" data-ppx-notify-close></div>
 {{-- Outside the panel, so changes are announced while it is closed too. --}}
@@ -50,10 +52,17 @@
                     @endforeach
                 </ul>
 
-                <form class="ppx-notify__actions" method="POST" action="{{ route('member.notifications.read-all') }}" data-ppx-notify-readall @if (! $unread) hidden @endif>
-                    @csrf
-                    <button type="submit" class="ppx-notify__read-all">Mark all read</button>
-                </form>
+                <div class="ppx-notify__actions">
+                    {{-- Read notifications go for good (all of them, also those further back than this list). --}}
+                    <form method="POST" action="{{ route('member.notifications.clear-read') }}" data-ppx-notify-clear @if (! $anyRead) hidden @endif>
+                        @csrf
+                        <button type="submit" class="ppx-notify__read-all">Clear read</button>
+                    </form>
+                    <form method="POST" action="{{ route('member.notifications.read-all') }}" data-ppx-notify-readall @if (! $unread) hidden @endif>
+                        @csrf
+                        <button type="submit" class="ppx-notify__read-all">Mark all read</button>
+                    </form>
+                </div>
             @endif
         </section>
 

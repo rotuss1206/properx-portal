@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" width="160" height="110" role="img" aria-label="An authenticator app showing a 6-digit code for ProPerX Alliance">
+  <rect width="160" height="110" rx="10" fill="#e4edf7"/>
+  <rect x="34" y="8" width="92" height="94" rx="10" fill="#fff" stroke="#0f3b66" stroke-width="2.500"/>
+  <rect x="70" y="13" width="20" height="3" rx="1.500" fill="#cdd6e0"/>
+  <rect x="42" y="26" width="76" height="40" rx="6" fill="#f6f8fb" stroke="#cdd6e0"/>
+  <text x="49" y="39" font-family="Arial, Helvetica, sans-serif" font-size="7.500" font-weight="700" fill="#5f7185">ProPerX Alliance</text>
+  <text x="49" y="58" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#16528f">492 031</text>
+  <circle cx="109" cy="53" r="5" fill="none" stroke="#cdd6e0" stroke-width="2.500"/>
+  <path d="M109 48a5 5 0 0 1 4.300 7.500" fill="none" stroke="#4e9a2c" stroke-width="2.500" stroke-linecap="round"/>
+  <rect x="42" y="72" width="76" height="9" rx="4.500" fill="#eef2f7"/>
+  <rect x="42" y="86" width="50" height="9" rx="4.500" fill="#eef2f7"/>
+</svg>

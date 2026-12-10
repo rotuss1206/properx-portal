@@ -20,8 +20,10 @@ use App\Nova\Actions\LiftRejoinWait;
 use App\Nova\Actions\MoveToAgency;
 use App\Nova\Actions\ReactivateAgencyPerson;
 use App\Nova\Actions\ResendInvitation;
+use App\Nova\Actions\SendSetupLink;
 use App\Services\Agencies\AgencyRosterChanges;
 use App\Services\Certificates\CertificateGeneratorService;
+use App\Services\Members\MemberSetupLinks;
 use App\Services\Memberships\RejoinRule;
 use App\Support\UsStates;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -48,6 +50,8 @@ use Laravel\Nova\Panel;
 class MemberProfile extends Resource
 {
     public static $model = \App\Models\MemberProfile::class;
+
+    public static bool $auditsViews = true;
 
     /** Badge value for people without a license status (agency employees). */
     private const NO_LICENSE = 'none';
@@ -414,7 +418,7 @@ class MemberProfile extends Resource
      */
     public function filters(NovaRequest $request): array
     {
-        return [new Filters\MemberDunning, new Filters\MemberRemovalScheduled];
+        return [new Filters\MemberDunning, new Filters\MemberRemovalScheduled, new Filters\MemberNeverSignedIn];
     }
 
     /**
@@ -528,6 +532,12 @@ class MemberProfile extends Resource
                 ->showInline()
                 ->canSee(fn (Request $request) => static::viewerIsStaff($request) && $request->user()->can('members.update'))
                 ->canRun(fn (NovaRequest $request, \App\Models\MemberProfile $profile) => ResendInvitation::applies($profile)
+                    && Gate::forUser($request->user())->check('update', $profile)),
+
+            SendSetupLink::make()
+                ->showInline()
+                ->canSee(fn (Request $request) => static::viewerIsStaff($request) && $request->user()->can('members.update'))
+                ->canRun(fn (NovaRequest $request, \App\Models\MemberProfile $profile) => MemberSetupLinks::applies($profile)
                     && Gate::forUser($request->user())->check('update', $profile)),
 
             LiftRejoinWait::make()

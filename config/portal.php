@@ -46,6 +46,10 @@ return [
         // "Contact support" on the sign-in page (https:// or mailto:); without it the page
         // names the membership team instead of linking.
         'support_url' => env('PORTAL_SUPPORT_URL'),
+        // Footer of the agency emails (resources/views/vendor/mail/html/agency.blade.php): the phone, and the
+        // postal address when set (the line is left out while it is empty).
+        'phone' => '888-388-1720',
+        'mailing_address' => env('MAIL_FOOTER_ADDRESS'),
     ],
 
     /*
@@ -60,6 +64,68 @@ return [
 
     'menu' => [
         'billing_path' => env('PORTAL_BILLING_PATH'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Partner area (/partner)
+    |--------------------------------------------------------------------------
+    |
+    | Where MGA/FMO partners sign in to see their results (opted in, joined), download the
+    | monthly report and their share kit, and keep their contact details and logo. Off (404) by
+    | default. Staff see the same results from the partner code in Nova, whatever this says.
+    |
+    */
+
+    // The header's help panel in the member area, the partner area and Nova: who to call or
+    // write. brand.support_url (PORTAL_SUPPORT_URL) adds a "Contact support" link.
+    'help' => [
+        'phone' => '888-338-1720',
+        'email' => 'info@properx.org',
+    ],
+
+    'partner_area' => [
+        'enabled' => (bool) env('PARTNER_AREA_ENABLED', false),
+
+        // The marketing site that serves /partners/{code}/ and /{code} (ProPerX Partner Pages plugin).
+        'site_url' => env('PARTNER_SITE_URL') ?: 'https://properx.org',
+        'utm_campaign' => 'partner-launch',
+
+        // Dues in the share kit's wording: the partner rate and the public founding / standard rates.
+        'rate' => 149,
+        'public_rates' => [169, 199],
+
+        // Group health enrollments reported by my-benefits.net (POST /api/intake/benefit-enrollment,
+        // see intake.benefits_secret). Off: the dashboard says "Not open yet" instead of a count.
+        'health_enrollment' => (bool) env('PARTNER_HEALTH_ENROLLMENT_ENABLED', false),
+        // Who enrolled in health coverage is PHI, and the roster names the partner's members: below
+        // this number the partner sees only "Fewer than N" (App\Partner\PartnerResults::enrolledLabel).
+        'health_enrollment_min_count' => 5,
+
+        // "Send to properx.org" on a partner code (App\Partner\PartnerPagePublisher). The partner
+        // arrives as "Pending Review" and is approved there. signing_secret: the secret shared with the
+        // ProPerX Partner Pages plugin (1.4.0, Partners > Portal connection), at least 32 characters;
+        // every request is signed with it (App\Partner\PartnerSiteSignature) and no password travels.
+        // Without it: user and password, a WordPress application password of a Partner Staff user,
+        // which works only where the host passes the Authorization header on. Neither: not set up.
+        'site_api' => [
+            'signing_secret' => env('PARTNER_SITE_SIGNING_SECRET'),
+            'user' => env('PARTNER_SITE_API_USER'),
+            'password' => env('PARTNER_SITE_API_PASSWORD'),
+            'timeout_seconds' => 20,
+            // The plugin's own default; {display_name} is filled in by the plugin.
+            'disclosure' => '{display_name} may receive compensation for referrals to ProPerX Alliance.',
+        ],
+
+        'support_email' => 'info@properx.org',
+        'support_phone' => '888-338-1720',
+
+        // Partner logos: PNG or JPG by content, never SVG (it can carry scripts).
+        'logo' => [
+            'max_kilobytes' => 2048,
+            'mime_types' => ['image/png' => 'png', 'image/jpeg' => 'jpg'],
+            'directory' => 'partner-logos',
+        ],
     ],
 
     /*
@@ -191,9 +257,23 @@ return [
     | Spec 8). Setting NOVA_REQUIRE_2FA=false
     | only takes effect when APP_ENV=local, for development convenience.
     |
+    | People choose their method (App\Enums\TwoFactorMethod): a passkey, an
+    | authenticator app, or a code by email, and may set up several. Emailed
+    | codes are the weakest of the three; TWO_FACTOR_EMAIL_CODES=false stops
+    | offering and accepting them (people who had only that method set up
+    | another one at their next sign-in).
+    |
     */
 
     'require_two_factor' => env('NOVA_REQUIRE_2FA', true),
+
+    'two_factor' => [
+        'email_codes' => env('TWO_FACTOR_EMAIL_CODES', true),
+        // An emailed code: how long it works, wrong tries before it is void, seconds between sends.
+        'email_code_minutes' => 10,
+        'email_code_attempts' => 5,
+        'email_code_resend_seconds' => 60,
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -239,10 +319,32 @@ return [
         // Off (404) unless enabled.
         'enabled' => (bool) env('INTAKE_ENABLED', false),
         'secret' => env('WP_INTAKE_SECRET'),
+        // POST /api/intake/benefit-enrollment: my-benefits.net signs with a secret of its own
+        // (another site, another secret). Empty: 404.
+        'benefits_secret' => env('BENEFITS_INTAKE_SECRET'),
         // "Set your password" email to new members; off until the portal is announced to them.
         'send_invite' => (bool) env('INTAKE_SEND_INVITE', false),
         'timestamp_tolerance_seconds' => 300,
         'requests_per_minute' => 60,
+    ],
+
+    /*
+     * Opt-ins from SmartMode CRM (POST /api/webhooks/smartmode/opt-in), authenticated by a shared
+     * secret in the "Authorization: Bearer" or "X-Webhook-Secret" header. Empty secret: 404.
+     * 'fields' lists, per value, the names it may have in SmartMode's payload (dot notation for
+     * nested values; the first one present wins). 'name' is split when first and last are missing.
+     */
+    'smartmode' => [
+        'secret' => env('SMARTMODE_WEBHOOK_SECRET'),
+        'fields' => [
+            'partner_code' => ['partner_code', 'partner', 'contact.partner_code', 'custom_fields.partner_code'],
+            'email' => ['email', 'contact.email'],
+            'first_name' => ['first_name', 'firstName', 'contact.first_name'],
+            'last_name' => ['last_name', 'lastName', 'contact.last_name'],
+            'name' => ['name', 'full_name', 'contact.name'],
+            'opted_in_at' => ['opted_in_at', 'created_at', 'date_created'],
+            'id' => ['id', 'contact_id', 'contact.id'],
+        ],
     ],
 
     // The 24-month rule (client's answer): an individual membership canceled on properx.org may not
@@ -292,6 +394,11 @@ return [
     |
     */
 
+    // Staff's "Send set-up link" to individual members who have never signed in.
+    'member_setup' => [
+        'link_days' => 14,
+    ],
+
     'invitations' => [
         'link_days' => 14,
         // Bump the version when the wording or the documents change; it is stored with each acceptance.
@@ -337,13 +444,35 @@ return [
     'schedule_timezone' => env('PORTAL_SCHEDULE_TIMEZONE', 'America/New_York'),
 
     // Database\Seeders\DemoSeeder (fictional people and documents) runs only when this is true.
-    // Local development only; never set on the platform.
+    // Local development only. With APP_ENV=production (the platform) every demo seeder refuses
+    // whatever this says (Database\Seeders\Support\DemoGuard).
     'demo_seed_allowed' => (bool) env('DEMO_SEED_ALLOWED', false),
 
     // Optional: a real inbox for demo logins. DemoSeeder then creates one account per role on its
     // plus addresses (name+director@, +coordinator@, +compliance@, +member@, +agency@) with random
     // passwords that are never shown: sign in via "Forgot your password?" or app:password-link.
     'demo_login_email' => env('DEMO_LOGIN_EMAIL'),
+
+    // Database\Seeders\PurgeTestDataSeeder: app:purge-test-data run by the platform's seed step (the
+    // container cannot run other artisan commands). Read here, not in the seeder: config is cached at
+    // container start, so env() returns null there. A dry run unless force; remove the settings afterwards.
+    'purge' => [
+        // Comma-separated email addresses.
+        'emails' => (string) env('PURGE_TEST_DATA_EMAILS', ''),
+        // The accounts the demo seeders create (app:purge-test-data --demo).
+        'demo' => (bool) env('PURGE_TEST_DATA_DEMO', false),
+        'force' => (bool) env('PURGE_TEST_DATA_FORCE', false),
+    ],
+
+    // Database\Seeders\AssignExecutiveDirectorsSeeder: app:assign-executive-director run by the platform's
+    // seed step, for the same reason as the purge above. "email:Full Name; email:Full Name"; the name is
+    // needed only for an account that does not exist yet. Not set: the client's three Executive Directors
+    // below. Set but empty: nobody (the run fails), which is what staging and local want, since a new
+    // account is emailed its set-password link.
+    'assign_executive_directors' => (string) env(
+        'ASSIGN_EXECUTIVE_DIRECTORS',
+        'aglorioso@shninc.org:Anne Glorioso; aszap@shninc.org:Allie Szczepaniak; agranchi@shninc.org:Angela Granchi',
+    ),
 
     // Scheduled tasks must finish within 120 seconds (KEENEY platform rule). Jobs stop
     // cleanly once this budget is used and the next run continues where they left off.
@@ -407,13 +536,24 @@ return [
     |--------------------------------------------------------------------------
     |
     | Session settings (timeout, cookie, driver) are owned by the KEENEY platform
-    | (15 minutes, database, encrypted, secure); they are not overridden here.
+    | (15 minutes, database, encrypted, secure); they are not overridden here. In
+    | production App\Support\ProductionSafeguards refuses anything weaker: a longer
+    | timeout is cut to session_max_minutes, the cookie is always secure and encrypted,
+    | and the database is reached over verified TLS or not at all.
     |
     */
 
     'security' => [
         'login_max_attempts' => 5,
         'login_decay_minutes' => 15,
+        // Failed attempts on one account, from any address, within login_decay_minutes.
+        'login_account_max_attempts' => 10,
+
+        'password_min_length' => 12,
+        // Automatic logoff (HIPAA 164.312(a)(2)(iii)): the longest idle time production allows.
+        'session_max_minutes' => 15,
+        // Files Livewire keeps while an upload is checked are deleted after this long.
+        'temporary_upload_minutes' => 60,
 
         'hsts_max_age' => 31536000,
 

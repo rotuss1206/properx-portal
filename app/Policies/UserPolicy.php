@@ -3,20 +3,27 @@
 namespace App\Policies;
 
 use App\Enums\Role;
+use App\Models\AuditLog;
 use App\Models\User;
 
 /**
  * User accounts: staff accounts are managed only by the Executive Director,
- * member accounts by roles with members.* permissions (Spec 3.7).
+ * member accounts by roles with members.* permissions (Spec 3.7), partner logins by
+ * roles with partner-codes.* permissions.
  *
  * Class-level abilities (viewAny / create) are refined per Nova resource
- * via viewAnyStaff / createStaff / viewAnyMembers / createMembers.
+ * via viewAnyStaff / createStaff / viewAnyMembers / createMembers / viewAnyPartners / createPartners.
  */
 class UserPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $this->viewAnyStaff($user) || $this->viewAnyMembers($user);
+        return $this->viewAnyStaff($user) || $this->viewAnyMembers($user) || $this->viewAnyPartners($user);
+    }
+
+    public function viewAnyPartners(User $user): bool
+    {
+        return $user->checkPermissionTo('partner-codes.view');
     }
 
     public function viewAnyStaff(User $user): bool
@@ -35,6 +42,10 @@ class UserPolicy
             return true;
         }
 
+        if ($target->isPartner()) {
+            return $user->checkPermissionTo('partner-codes.view');
+        }
+
         return $target->isMember()
             ? $user->checkPermissionTo('members.view')
             : $user->checkPermissionTo('staff.manage');
@@ -42,7 +53,12 @@ class UserPolicy
 
     public function create(User $user): bool
     {
-        return $this->createStaff($user) || $this->createMembers($user);
+        return $this->createStaff($user) || $this->createMembers($user) || $this->createPartners($user);
+    }
+
+    public function createPartners(User $user): bool
+    {
+        return $user->checkPermissionTo('partner-codes.manage');
     }
 
     public function createStaff(User $user): bool
@@ -57,6 +73,10 @@ class UserPolicy
 
     public function update(User $user, User $target): bool
     {
+        if ($target->isPartner()) {
+            return $user->checkPermissionTo('partner-codes.manage');
+        }
+
         return $target->isMember()
             ? $user->checkPermissionTo('members.update')
             : $user->checkPermissionTo('staff.manage');
@@ -78,8 +98,20 @@ class UserPolicy
     }
 
     /**
+     * "Disable account" / "Enable account" (App\Auth\AccountAccess): whoever may edit the account,
+     * never one's own and never an Executive Director's.
+     */
+    public function disable(User $user, User $target): bool
+    {
+        return ! $user->is($target) && ! $target->isExecutiveDirector() && $this->update($user, $target);
+    }
+
+    /**
      * An Executive Director account is never deleted in Nova: revoke the role first with
      * app:assign-executive-director --revoke.
+     *
+     * A staff account or partner login that has ever acted in the portal is not deleted either:
+     * the audit log must keep saying who did what, so it is disabled instead ("Disable account").
      */
     public function delete(User $user, User $target): bool
     {
@@ -88,9 +120,12 @@ class UserPolicy
         }
 
         // A member account goes with its profile: agency people and paid members are deactivated instead.
-        return $target->isMember()
-            ? $user->checkPermissionTo('members.delete') && $target->memberProfile?->deletionBlocker() === null
-            : $user->checkPermissionTo('staff.manage');
+        if ($target->isMember()) {
+            return $user->checkPermissionTo('members.delete') && $target->memberProfile?->deletionBlocker() === null;
+        }
+
+        return $user->checkPermissionTo($target->isPartner() ? 'partner-codes.manage' : 'staff.manage')
+            && ! AuditLog::query()->where('actor_id', $target->getKey())->exists();
     }
 
     public function restore(User $user, User $target): bool

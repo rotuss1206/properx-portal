@@ -5,6 +5,7 @@ namespace Tests\Feature\Agencies;
 use App\Livewire\AgencyRegistration\Wizard;
 use App\Models\Agency;
 use App\Models\AgencyRegistrationDraft;
+use App\Support\LicenseCopy;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -297,7 +298,7 @@ class AgencyPaymentV2Test extends TestCase
         config(['agency.require_license_copy' => true]);
 
         $wizard->call('goTo', 6)
-            ->assertSee(\App\Support\LicenseCopy::NEEDED)
+            ->assertSee(LicenseCopy::NEEDED)
             ->assertSee('Upload the license copies listed on the left first.')
             ->assertSeeHtml('aria-describedby="pay-blocked"')
             ->assertDontSeeHtml('data-join-payment ');

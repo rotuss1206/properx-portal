@@ -25,6 +25,8 @@ class TaxDocument extends Resource
 {
     public static $model = \App\Models\TaxDocument::class;
 
+    public static bool $auditsViews = true;
+
     public static $title = 'original_filename';
 
     // Type, year and file name are encrypted at rest: no SQL search, sorting or filtering on them.

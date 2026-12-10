@@ -170,7 +170,9 @@ html[data-ppx-notify="open"] .ppx-notify { transform: none; visibility: visible;
     pointer-events: none;
 }
 
-.ppx-notify__actions { display: flex; justify-content: flex-end; margin: 0; }
+.ppx-notify__actions { display: flex; justify-content: flex-end; gap: 12px; margin: 0; }
+
+.ppx-notify__actions form { margin: 0; }
 
 .ppx-notify__actions[hidden] { display: none; }
 

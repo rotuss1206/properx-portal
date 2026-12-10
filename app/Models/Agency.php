@@ -150,6 +150,9 @@ class Agency extends Model
             'cancel_at_period_end' => 'boolean',
             // Stripe's hosted page of the overdue invoice: whoever has it can see and pay the invoice.
             'payment_url' => 'encrypted',
+            // A principal's activation in progress (needsActivation): the payment and what it pays for.
+            'activation' => 'encrypted:array',
+            'activation_invited_at' => 'datetime',
             // Encrypted at rest; agency NPN and FEIN are looked up through their blind indexes.
             'agency_npn' => 'encrypted',
             'fein' => 'encrypted',
@@ -317,6 +320,15 @@ class Agency extends Model
     public function legalState(): ?string
     {
         return preg_match('/\b([A-Z]{2})\s+\d{5}(?:-\d{4})?\s*$/', (string) $this->legal_address, $match) === 1 ? $match[1] : null;
+    }
+
+    /**
+     * Created by staff in Nova and not paid yet: the principal still has to add their people and pay
+     * the first year (App\Livewire\Member\ActivateAgency). An enrolled agency always has a subscription.
+     */
+    public function needsActivation(): bool
+    {
+        return $this->status === AgencyStatus::Pending && blank($this->stripe_subscription_id);
     }
 
     public function isLedBy(User $user): bool

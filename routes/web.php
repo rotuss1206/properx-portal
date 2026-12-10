@@ -5,6 +5,7 @@ use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\Join\ContinueEnrollmentController;
 use App\Http\Controllers\Join\InvitationController;
 use App\Http\Controllers\Join\PeopleTemplateController;
+use App\Http\Controllers\Join\SetupLinkController;
 use App\Http\Controllers\Join\StartEnrollmentController;
 use App\Http\Controllers\VerifyCertificateController;
 use App\Http\Middleware\RequireAcceptedInvitation;
@@ -78,6 +79,17 @@ Route::middleware('throttle:agency-invitation')->group(function () {
         ->where('token', '[A-Za-z0-9]{1,100}')
         ->middleware('throttle:agency-invitation-request')
         ->name('join.invitation.request');
+});
+
+// Staff's "Send set-up link" to an individual member who has never signed in: the link sets the
+// password, then the two-factor setup.
+Route::middleware('throttle:agency-invitation')->group(function () {
+    Route::get('/join/setup/{token}', [SetupLinkController::class, 'show'])
+        ->where('token', '[A-Za-z0-9]{1,100}')
+        ->name('join.setup');
+    Route::post('/join/setup/{token}', [SetupLinkController::class, 'setPassword'])
+        ->where('token', '[A-Za-z0-9]{1,100}')
+        ->name('join.setup.password');
 });
 
 Route::middleware(['auth', RequireTwoFactor::class])->group(function () {

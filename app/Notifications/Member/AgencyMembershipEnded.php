@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -42,13 +43,16 @@ class AgencyMembershipEnded extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $url = config('portal.registration.individual_url');
+        $mail = AgencyMail::message('Your membership through your agency is inactive.')
             ->subject('Your agency’s ProPerX Alliance membership has ended')
-            ->greeting('Hello,')
+            ->greeting('Your agency’s membership has ended.')
             ->line("Your agency's ProPerX Alliance membership has ended, so your membership is inactive.")
             ->line('You can still sign in, but your certificate, the compliance library and documents are closed. If your agency renews, your access returns automatically.')
-            ->line('Questions about it? Please ask your agency or contact ProPerX.')
-            ->action('Open the member portal', route('member.dashboard'))
-            ->salutation("Regards,\nProPerX Alliance");
+            ->line('Questions about it? Please ask your agency or contact ProPerX.'.($url ? ' To stay a member on your own, you can apply for an individual membership.' : ''));
+
+        return $url
+            ? $mail->action('Continue individually', (string) $url)
+            : $mail->action('Open the member portal', route('member.dashboard'));
     }
 }

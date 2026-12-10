@@ -13,8 +13,8 @@ the root `README.md`, owned by KEENEY. This file describes the application.
 | Area | Choice |
 |---|---|
 | Framework | Laravel 13, PHP 8.4 |
-| Admin and member area | Laravel Nova 5 (`/nova`), Fortify TOTP two-factor, mandatory for every Nova user |
-| Roles | spatie/laravel-permission: Executive Director, Membership Coordinator, Compliance Specialist, Member, Agency Principal, API Service |
+| Admin and member area | Laravel Nova 5 (`/nova`); two-factor authentication mandatory for every Nova user, by passkey (laravel/passkeys), authenticator app (Fortify TOTP) or emailed code |
+| Roles | spatie/laravel-permission: Executive Director, Membership Coordinator, Compliance Specialist, Member, Agency Principal, Partner, API Service |
 | Database | MySQL 8 (TLS with a verified certificate when `MYSQL_ATTR_SSL_CA` is set) |
 | Files | Private Azure Blob container (`azure-oss/storage-blob-laravel`), managed identity; Azurite locally |
 | Mail | Azure Communication Services (`symfony/azure-mailer`); no PHI in bodies; ProPerX Alliance templates (`resources/views/vendor/mail`, `config portal.brand`) |
@@ -74,8 +74,28 @@ php artisan schedule:work
 Reference data (roles, permissions, the API Service system account) ships as migrations
 (`seed_reference_data`, from `App\Services\ReferenceData`), because the pipeline runs only
 `migrate --force`; new roles or permissions come with a new migration. `DatabaseSeeder` applies the
-same data and is safe everywhere. `DemoSeeder` refuses to run unless `DEMO_SEED_ALLOWED=true`, which
-is never set on the platform.
+same data and is safe everywhere. `DemoSeeder` refuses to run unless `DEMO_SEED_ALLOWED=true`. With
+`APP_ENV=production` (the platform's app and its staging slot, which share the production database)
+`DemoSeeder` and every seeder it calls (staff, members, agencies, library, demo logins, demo files)
+refuse even with `DEMO_SEED_ALLOWED=true`, also when run alone with `--class`
+(`Database\Seeders\Support\DemoGuard`). The demo accounts were removed from production on
+2026-11-27 with `PurgeTestDataSeeder`; this keeps them from coming back.
+
+## Agencies created by staff
+
+An agency created in Nova (Agencies → Create) starts **Pending**, with an existing individual member
+as its principal and no Stripe subscription. Nothing is emailed and nobody is billed until staff run
+**Send activation email** on it (Membership Coordinator or Executive Director; it can be sent again).
+The principal then signs in and opens **Activate your agency** (`/member/agency/activate`, also linked
+from My agency): they add the people joining (at least one more, as in the enrollment), see the first
+year's dues (tier, rate type, partner code and the credit card surcharge priced as on `/join/agency`),
+give the same four consents and pay by card or US bank account. The payment waits in
+`agencies.activation` (encrypted); once Stripe confirms it, from the page or the `invoice.paid`
+webhook (`properx_kind = agency_activation`), the agency becomes Active with its customer,
+subscription and paid period, the people are created and invited, the principal gets the welcome and
+the receipt (no setup link: their account exists), and staff get "Agency activated". The principal's
+individual membership is **not** canceled by the portal: if they pay for one on properx.org, cancel
+it there. A failed bank payment opens the page again and emails the principal.
 
 ## Staff accounts and the Executive Director
 
@@ -98,15 +118,169 @@ php artisan app:assign-executive-director jane@example.com --revoke            #
   Member and API Service accounts are refused.
 - `--revoke` leaves the account without a role, so it can no longer sign in; the last Executive Director
   cannot be revoked (assign another one first). Executive Director accounts cannot be deleted in Nova.
+- It asks for confirmation; `--force` skips the question (for scripted use). Every run that changes
+  something is audited (`executive_director_assigned` / `executive_director_revoked`, plus `role_changed`).
+
+On the platform (no artisan there), `Database\Seeders\AssignExecutiveDirectorsSeeder` assigns the role from the
+seed step (`seed AssignExecutiveDirectorsSeeder <run-id>`). It reads `ASSIGN_EXECUTIVE_DIRECTORS`
+(`portal.assign_executive_directors`): `email:Full Name; email:Full Name`, the name needed only for an account
+that does not exist yet. With the setting absent it assigns the client's three Executive Directors (Anne
+Glorioso, Allie Szczepaniak and Angela Granchi, the default in `config/portal.php`); set it empty wherever they
+must not get an account and its set-password email (staging, local). It never revokes. A repeat (slot restart) leaves someone who already has the role as
+they are and sends no second email. A non-zero exit (nobody listed, an invalid email, a missing name, a
+member's account) fails the run; the people before the failing one are already done.
+  No password is printed.
+
+## Members who never set up their account
+
+A member created from a paid application gets a password link that expires after an hour (with
+`INTAKE_SEND_INVITE`). For individual members who missed it, staff use **Send set-up link** on the
+member profile (also on several at once); the "Account: Individual, never signed in" filter lists them.
+The email carries a one-time link valid for `portal.member_setup.link_days` (14) days to a page that
+sets the password, then the two-factor setup. A newer link replaces the older one. It is offered only
+for individual members whose account has never been signed in to; agency people use **Resend
+invitation**. Audited as `member_setup_link_sent` and `member_setup_password_set`.
+
+## Test accounts
 
 Test accounts are removed with `php artisan app:purge-test-data`: only the accounts listed by `--email`,
 `--domain` (member accounts only), `--file` (one email per line) or `--demo` (the demo seeders' accounts),
 with their profiles, documents and stored files, agencies left without people, drafts, invitations, intake
 submissions and notifications. A dry run unless `--force`; never the API Service account or the last
 Executive Director; Stripe is not called; one audit record with counts.
-- It asks for confirmation; `--force` skips the question (for scripted use). Every run that changes
-  something is audited (`executive_director_assigned` / `executive_director_revoked`, plus `role_changed`).
-  No password is printed.
+
+On the platform (no artisan there), `Database\Seeders\PurgeTestDataSeeder` runs it from the seed step
+(`seed PurgeTestDataSeeder <run-id>`). It reads `portal.purge` (config, cached at container start):
+`PURGE_TEST_DATA_EMAILS` (comma-separated), `PURGE_TEST_DATA_DEMO` (`true` = `--demo`) and
+`PURGE_TEST_DATA_FORCE` (`true` = `--force`; otherwise a dry run). Run it once without force and read the
+log, then with force. A non-zero exit (nothing selected, an invalid email, every Executive Director)
+fails the run. A repeat (slot restart) reports "Nothing to remove." Clear the three settings afterwards.
+
+## Partner area
+
+MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partners/boost/`) sign in at
+`/partner` to see their results (Partner Pages build brief, "Page 3"). Off (404) until `PARTNER_AREA_ENABLED=true`.
+
+| Page | What it has |
+|---|---|
+| `/partner` | Counts for this month, to date and month by month (opted in, joined as members). Counts only: a partner never sees an agent's or member's name or any other detail of a person (client decision, December 2026); an agency owner sees their own people in the member area. Each month's report as a PDF (`/partner/report/{Y-m}`, built on request, audited `partner_report_downloaded`) |
+| `/partner/share-kit` | The partner's links (the same addresses the ProPerX Partner Pages plugin publishes, with `utm_*` tags per channel), its QR code as PNG and SVG, a one-page flyer (PDF) and ready-to-send emails, posts and a text message |
+| `/partner/account` | Contact details and logo (shared by the partner's logins), who can sign in, the person's own password |
+
+- **Logins.** The Partner role: an account of its own (never a member or staff account), tied to one partner code
+  (`users.partner_code_id`), several per partner. Staff with `partner-codes.manage` create them in Nova
+  (Agencies → Partner Logins, or from the partner code). Nobody types a password: the person gets the "Set your
+  password" email, then sets up two-factor authentication, which is mandatory as everywhere else. Nova and `/member`
+  are closed to partner logins (`SendPartnersToPartnerArea`).
+- **What counts** (`App\Partner\PartnerResults`). *Opted in*: one row per partner and person, the email kept as a
+  blind index only. Opt-ins are kept in SmartMode CRM, which posts each one to
+  `POST /api/webhooks/smartmode/opt-in` (off until `SMARTMODE_WEBHOOK_SECRET` is set; the secret travels in
+  `Authorization: Bearer ...` or `X-Webhook-Secret`, never in the address; JSON or form fields, mapped by
+  `portal.smartmode.fields`: partner code, email, first and last name or one name, optional date and id). **The
+  field names are a first guess: set them from a real SmartMode payload before turning it on.** properx.org can
+  report the same thing with `POST /api/intake/partner-opt-in` (signed like the other intake calls). *Joined*:
+  individual members whose application carried the partner's code (`member_profiles.partner_code_id`, set by the
+  intake; the first partner stays; earlier applications were credited from the audit log by the migration) and the
+  people of agencies enrolled with the code, once the agency has paid. *Enrolled in group health*: my-benefits.net
+  reports each completed enrollment form with `POST /api/intake/benefit-enrollment` (`email`, `benefit` = `health`,
+  optional `entry_id` and `enrolled_at`; signed like the intake calls with that site's own `BENEFITS_INTAKE_SECRET`;
+  needs `INTAKE_ENABLED`). Only that the email enrolled and when is kept (`benefit_enrollments`, blind index); the
+  partner's count is its members among them: one figure to date, never by month, and below
+  `portal.partner_area.health_enrollment_min_count` (5) only "Fewer than 5", because a partner often knows which
+  of its agents joined and a small count would say who enrolled. Shown
+  once `PARTNER_HEALTH_ENROLLMENT_ENABLED=true`; until then the dashboard says "Not open yet". **my-benefits.net
+  does not send these yet: its connector is still to be built.**
+- **The partner's page on properx.org.** "Send to properx.org" on a partner code (`partner-codes.manage`,
+  `App\Partner\PartnerPagePublisher`) creates the partner in the ProPerX Partner Pages plugin over the WordPress
+  REST API (`/wp-json/wp/v2/properx_partner`): name, code, the partner rate, website, the plugin's default
+  disclosure and the uploaded logo (a JPG is converted to PNG). It arrives as "Pending Review" and is approved in
+  WordPress, which publishes the page, short link, QR codes and launch kit; the portal never approves. Without a
+  logo, WordPress keeps it a draft. A code that is already there (BOOST) is linked, not changed. Run again, the
+  action reads the status ("On properx.org" on the partner code). Needs `PARTNER_SITE_SIGNING_SECRET`: the
+  secret shared with the plugin (1.4.0 or later; WordPress: Partners > Portal connection, where the user the
+  requests act as is chosen too). Every request is signed with it (`App\Partner\PartnerSiteSignature`:
+  HMAC-SHA256 over the method, address, body, a timestamp and a single-use nonce, in `X-PPX-*` headers), so no
+  password travels and a captured request can be neither replayed nor changed; the site lets a signed request
+  only read and save partners and upload a logo. Without a secret it falls back to `PARTNER_SITE_API_USER` and
+  `PARTNER_SITE_API_PASSWORD` (a WordPress application password of a Partner Staff user), which works only
+  where the host passes the `Authorization` header on (properx.org's does not). Codes must be 3 to 15
+  letters or numbers there. Audited `partner_page_sent` / `partner_page_linked`.
+- **Staff** see the same dashboard and reports from the partner code in Nova ("Open this partner's dashboard",
+  `/partner-results/{id}`, policy `partner-codes.view`), also while the partner area is off. "Active" off pauses a
+  partner: the code stops giving the rate; its logins keep their results and see a notice.
+- **Not in it:** compensation (no terms yet; shown nowhere) and the monthly email on the 1st.
+- **Share kit wording is a draft** (`App\Partner\ShareKit`, the flyer in `resources/views/pdf/partner-flyer.blade.php`):
+  it restates the brief's facts, but the brief's "approved wording" section was not available. Have ProPerX approve it
+  before turning the area on.
+- **Logos** are PNG or JPG by content (never SVG), stored under a random name in the private Blob container and
+  shown through `/partner-logo/{id}` to that partner's logins and to staff. The partner's page on properx.org keeps
+  its own copy in WordPress, sent once by "Send to properx.org"; a logo changed later is replaced there by hand. An
+  uploaded logo is never drawn into a PDF (platform rule for dompdf), so the flyer names the partner in type.
+
+## Header: help and notifications
+
+Next to the bell, every header (member area, partner area, Nova) has a help button: a small panel with the
+membership team's phone and email (`portal.help`) and, when `PORTAL_SUPPORT_URL` is an `https://` or `mailto:`
+address, a "Contact support" link. The notifications drawer has "Mark all read" and "Clear read": the latter
+deletes the person's read notifications (member area: `POST /member/notifications/clear-read`; Nova: its own
+notifications, one by one) and leaves unread ones.
+
+## Access and accountability safeguards
+
+Added after the HIPAA review of December 2026 (`tests/Feature/Security/AccountSafeguardsTest.php`):
+
+- **Record views are audited.** Opening a member, profile, license document or tax document in Nova that is not
+  your own writes `record_viewed` (`App\Nova\Resource::$auditsViews`). Lists and search results are not logged.
+- **Accounts are disabled, not deleted.** "Disable account" / "Enable account" on Staff, Members and Partner
+  logins (`App\Auth\AccountAccess`, `UserPolicy::disable`): the person is signed out everywhere and
+  `RejectDisabledAccounts` answers any later sign-in with an "Account disabled" page. A staff account or partner login that
+  has ever acted in the portal can no longer be deleted, and `audit_logs.actor_id` keeps the account number of
+  anyone who is.
+- **A changed password signs out every other session** of that person (`UserObserver`), whoever changed it.
+- **Sign-in monitoring.** `login_failed`, `login_locked_out` and `mfa_challenge_failed` are audited without the
+  address typed. Besides 5 failures per IP, one account locks after 10 failures from any address
+  (`portal.security.login_account_max_attempts`). Passwords need 12 characters.
+- **A deleted member's files go with the account**: license copies, tax documents and cached certificates.
+- **Temporary uploads** are deleted after an hour (`app:prune-temporary-uploads`, every 30 minutes).
+- **Production refuses weak settings** (`App\Support\ProductionSafeguards`): the session cookie is always secure
+  and encrypted and idle time is at most 15 minutes, whatever `SESSION_*` say; and the database is reached over
+  verified TLS or not at all. **Without `MYSQL_ATTR_SSL_CA` the production app does not connect to MySQL.**
+
+Not covered here, by decision or because it is outside the code: a retention schedule, malware scanning of uploads,
+a staff action to reset someone's second factor, and replay protection on the SmartMode webhook.
+
+## Two-factor methods
+
+Everyone must have at least one method and may have several (`App\Enums\TwoFactorMethod`, strongest first):
+
+| Method | Shown as | At sign-in |
+|---|---|---|
+| Passkey | Strongest protection | "Sign in with a passkey" on the sign-in page: one step, no password and no code. The device always asks for fingerprint, face or PIN |
+| Authenticator app | Strong protection | Password, then the app's 6-digit code (Fortify's page) |
+| Emailed code | Basic protection | Password, then a 6-digit code sent to the account's address (10 minutes, 5 tries, one email a minute) |
+
+- **Setup** (`/security/setup-2fa`, `TwoFactorSetupController`): the person picks a method from a list that says
+  how secure each one is, follows its steps (the app and the passkey have illustrated guides,
+  `public/portal/img/2fa`), and saves 8 recovery codes after the first method. The same address later lists their
+  methods, adds another or removes one: never the last (`KeepRequiredTwoFactor`, `KeepLastPasskey`), and with the
+  password again once it is no longer fresh. Members reach it from Profile > Security, partner logins from their
+  account page, staff from the account menu ("Sign-in methods").
+- **A password never signs in alone.** Someone without the app has no TOTP secret, so Fortify would let them in
+  after the password; `App\Auth\RedirectToSecondStep` sends them, still signed out, to `/security/sign-in`
+  (`SignInVerificationController`): the emailed code, a recovery code, or their passkey. Someone whose only method
+  is a passkey gets no code to guess there.
+- **Passkeys** use laravel/passkeys' own actions and login controller on the portal's routes
+  (`routes/security.php`); Fortify's passkey feature stays off, so Nova shows no passkey screens of its own. A
+  passkey is bound to the host of `APP_URL`: it works only on that address, over HTTPS (or `localhost`).
+  Changing the portal's host name orphans every passkey; people then sign in with a recovery code or another method.
+- **Emailed codes are the weakest method**: the mailbox that receives the code also receives password resets.
+  People who have only this method see a notice asking them to add a stronger one.
+  `TWO_FACTOR_EMAIL_CODES=false` stops offering and accepting them; people who had nothing else set up another
+  method at their next sign-in.
+- Audit: `mfa_enrolled` and `mfa_disabled` carry `method` (`passkey`, `app`, `email`) in their details.
+
+Tests: `tests/Feature/Security/TwoFactorSetupTest.php`, `TwoFactorMethodsTest.php` (the latter registers and uses
+a real passkey with a software authenticator, `tests/Concerns/FakesPasskeys.php`).
 
 ## Content Security Policy
 
@@ -188,6 +362,7 @@ Production values are App Service settings and Key Vault references (root `READM
 
 | Setting | Purpose |
 |---|---|
+| `TWO_FACTOR_EMAIL_CODES` | `false` stops offering emailed sign-in codes, the weakest two-factor method (default `true`) |
 | `BLIND_INDEX_KEY` | HMAC key for blind indexes of encrypted fields (separate from `APP_KEY`) |
 | `DOCUMENTS_ENCRYPTION_KEY` | App-level encryption of license and tax documents (falls back to `APP_KEY`) |
 | `API_SERVICE_KEY` | API key for external callers of `/api/service/*` (later `/api/intake/*`); `php artisan app:api-key:rotate`, quarterly. Not needed by the Stripe webhook |
@@ -205,8 +380,9 @@ Production values are App Service settings and Key Vault references (root `READM
 | `STRIPE_PORTAL_CONFIGURATION` | Optional Stripe Customer Portal configuration (`bpc_…`) for "Manage payment method" on `/member/billing`; empty uses the account's default (payment method and invoices only, no cancelling or plan changes). The restricted key also needs Customer portal write and PaymentMethods read |
 | `STRIPE_PRICE_AGENCY_*` | Optional Stripe price IDs for agency membership (lookup keys otherwise). After deployment, `php artisan app:stripe:agency-prices` checks the six prices and the "Credit card surcharge" product |
 | `AGENCY_ENROLLMENT_ENABLED` | `true` opens the public agency enrollment wizard at `/join/agency`; off (404) by default. Livewire's script and updates use the fixed paths `/livewire/livewire.min.js` and `/livewire/update` (`AppServiceProvider`: Livewire 4's default `/livewire-<hash of APP_KEY>/` paths broke under the build-time route cache); file uploads keep `/livewire-<hash>/upload-file`. The ingress must pass both through. The Stripe webhook needs the events `invoice.paid` and `invoice.payment_failed` (already sent for members) |
-| `AGENCY_WIZARD_V2` | `true` shows the agency pages in their new look: the enrollment at `/join/agency` and the principal's `/member/agency` with "Add people". Same steps, rules, data and Stripe calls; views and styles only. Empty or `false`: the current look. See "Agency pages, new look" below |
+| `AGENCY_WIZARD_V2` | `true` shows the agency pages in their new look: the enrollment at `/join/agency` and the principal's `/member/agency` with "Add people". Same steps, rules, data and Stripe calls; views and styles only. Empty or `false`: the current look. See "Agency pages, new look" above |
 | `AGENCY_HEALTH_ENROLLMENT_CLOSES_AT` | Optional moment (Eastern time) after which the enrollment says the 2027 group health plan takes no more enrollments; empty = 2026-12-20 23:59:59. Display only |
+| `MAIL_FOOTER_ADDRESS` | Optional postal address (one line) in the footer of the agency emails ("ProPerX Alliance · <address>"); empty hides the address, the footer keeps the name |
 | `PORTAL_TERMS_URL`, `PORTAL_PRIVACY_URL` | Terms of Service and Privacy Policy linked from the enrollment's consents and from the last step of an agency invitation; properx.org's pages by default |
 | `AGENCY_STAFF_NOTIFICATION_EMAIL` | Optional address that also gets "New agency enrolled" by email (staff always see it in Nova) |
 | `AGENCY_SURCHARGE_EXEMPT_STATES` | Optional, comma-separated two-letter states (e.g. `CT,MA`): agencies whose legal address is there pay no credit card surcharge. Empty by default |
@@ -215,6 +391,8 @@ Production values are App Service settings and Key Vault references (root `READM
 | `PORTAL_SUPPORT_URL` | "Contact support" on the sign-in page (`https://` or `mailto:`); a notice is shown without it |
 | `PORTAL_BILLING_PATH` | Nova path of the future Billing page; the member sidebar hides "Billing" until it is set |
 | `MEMBER_AREA_ENABLED` | `true` opens the new member area at `/member` and sends members there from Nova (User Security and sign-out stay in Nova). The profile with contact, business, license, security and notification sections is at `/member/profile`; license documents (list, upload, withdrawing a pending one) are at `/member/license-documents`; the certificate (options, live preview, PDF download) is at `/member/certificate`; the compliance library (categories, search, details, preview) is at `/member/library`; tax documents are on the dashboard's Documents tab; billing (plan, payment method, invoices from Stripe, "Manage payment method" through Stripe's Customer Portal) is at `/member/billing`; the agency principal's agency (summary, people, invitations, agency details) is at `/member/agency`. Off by default; members then use Nova |
+| `PARTNER_AREA_ENABLED` | `true` opens the partner area at `/partner` for partner logins ("Partner area" above). Off (404) by default; staff's view of a partner's results in Nova works either way |
+| `PARTNER_SITE_URL` | The marketing site in the share kit's links and QR code (`https://properx.org` when empty) |
 | `CERTIFICATE_FIRST_SIGNATORY_NAME`, `CERTIFICATE_FIRST_SIGNATORY_TITLE` | Optional first signature on the certificate (bottom left, the name set in type, the title under a line). Production: empty, no first signature: the date of issue stands in its place |
 | `CERTIFICATE_SECOND_SIGNATORY_NAME`, `CERTIFICATE_SECOND_SIGNATORY_TITLE` | Second signature on the certificate (bottom right, over a line with the name and title under it; with a first signature too, the date of issue moves to the bottom line). Production: `Anne Glorioso`, `Founder and CEO`. Empty: the date of issue stands in its place |
 | `CERTIFICATE_SIGNATURE_IMAGE` | File name of the second signatory's signature (transparent PNG) in `resources/views/pdf/images`, used only with `CERTIFICATE_SECOND_SIGNATORY_NAME`. Production: `signature-anne-glorioso.png`. Empty: the name is set in type. The first signature, when set, is always set in type |

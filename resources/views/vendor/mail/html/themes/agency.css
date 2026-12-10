@@ -1,0 +1,224 @@
+/*
+ * Theme of the agency emails (App\Notifications\AgencyMail, html/agency.blade.php; Figma 13:221). Inlined into
+ * the message when it is sent. Mail clients have no web fonts here: Arial / Helvetica stand in for Geist and
+ * Montserrat. Colours as the enrollment's new look: navy #163c6d, page #e8f1fa, yellow #f5c02e, grey box #f6f7f9.
+ */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    position: relative;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #e8f1fa;
+    color: #3d4552;
+    height: 100%;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+a {
+    color: #1468b1;
+}
+
+a img {
+    border: none;
+}
+
+/* Page and card */
+
+.wrapper {
+    background-color: #e8f1fa;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.agency-page {
+    padding: 32px 16px;
+}
+
+.agency-card {
+    background-color: #ffffff;
+    border-radius: 16px;
+    margin: 0 auto;
+    width: 600px;
+}
+
+.agency-band {
+    background-color: #163c6d;
+    border-radius: 16px 16px 0 0;
+    padding: 24px 32px;
+}
+
+.agency-body {
+    padding: 32px 32px 8px;
+}
+
+/* Type */
+
+h1 {
+    color: #163c6d;
+    font-size: 28px;
+    font-weight: bold;
+    line-height: 36px;
+    margin: 0 0 16px;
+    text-align: left;
+}
+
+h2 {
+    color: #163c6d;
+    font-size: 18px;
+    font-weight: bold;
+    margin: 24px 0 8px;
+}
+
+p {
+    color: #3d4552;
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0 0 16px;
+    text-align: left;
+}
+
+strong {
+    color: #0e0f12;
+}
+
+ul,
+ol {
+    color: #3d4552;
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0 0 16px;
+    padding-left: 22px;
+}
+
+.break-all {
+    word-break: break-all;
+}
+
+/* Grey data box (receipt, renewal) */
+
+.data-box {
+    background-color: #f6f7f9;
+    border-radius: 12px;
+    margin: 4px 0 20px;
+    padding: 6px 18px 12px;
+    width: 100%;
+}
+
+.data-box td {
+    color: #3d4552;
+    font-size: 15px;
+    line-height: 22px;
+    padding: 6px 0;
+    vertical-align: top;
+}
+
+.data-box-title {
+    color: #163c6d !important;
+    font-size: 16px !important;
+    font-weight: bold;
+    padding-top: 12px !important;
+}
+
+.data-box-value {
+    padding-left: 16px !important;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.data-box-total {
+    border-top: 1px solid #d6dbe2;
+    color: #0e0f12 !important;
+    font-size: 16px !important;
+    font-weight: bold;
+    padding-top: 12px !important;
+}
+
+.data-box-note {
+    color: #5b6472 !important;
+    font-size: 13px !important;
+    line-height: 19px !important;
+    padding-top: 8px !important;
+}
+
+/* Markdown tables, if a line uses one */
+
+.table table {
+    margin: 4px 0 20px;
+    width: 100%;
+}
+
+.table th {
+    border-bottom: 1px solid #d6dbe2;
+    color: #5b6472;
+    font-size: 14px;
+    padding: 0 0 8px;
+}
+
+.table td {
+    color: #3d4552;
+    font-size: 15px;
+    padding: 8px 0;
+}
+
+/* Button: one yellow pill, navy text */
+
+.action {
+    margin: 8px 0 24px;
+    padding: 0;
+    width: 100%;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 999px;
+    color: #163c6d !important;
+    display: inline-block;
+    font-size: 16px;
+    font-weight: bold;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.button-primary,
+.button-success,
+.button-error {
+    background-color: #f5c02e;
+    border-bottom: 13px solid #f5c02e;
+    border-left: 26px solid #f5c02e;
+    border-right: 26px solid #f5c02e;
+    border-top: 13px solid #f5c02e;
+}
+
+/* Contact line, the button's address, footer */
+
+.agency-contact {
+    color: #5b6472;
+    font-size: 15px;
+}
+
+.agency-subcopy p {
+    color: #5b6472;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.agency-footer {
+    border-top: 1px solid #e3e7ec;
+    padding: 18px 32px 22px;
+}
+
+.agency-footer p {
+    color: #5b6472;
+    font-size: 13px;
+    line-height: 19px;
+    margin: 0 0 4px;
+}

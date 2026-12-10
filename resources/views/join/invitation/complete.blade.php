@@ -4,7 +4,7 @@
     <h2>Confirm your details</h2>
     <ol class="steps-mini">
         <li>Choose a password</li>
-        <li>Turn on two-factor sign-in with an authenticator app</li>
+        <li>Turn on two-factor sign-in (a passkey or an authenticator app)</li>
         <li class="now">Check your details and accept the terms</li>
     </ol>
 

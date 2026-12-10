@@ -3,6 +3,7 @@
     The ProPerX header (public/portal/header.css), the same as in Nova (resources/js/nova/header.js):
     data from App\Support\PortalHeader. The bell shows the unread count (.ppx-header__count, the same
     look as Nova's bell) and opens the notifications panel (x-member.notify-panel, public/portal/notify.js).
+    Next to it the help button (x-member.help).
 --}}
 @php($header = \App\Support\PortalHeader::for(auth()->user(), 'member'))
 <header class="ppx-header">
@@ -48,6 +49,8 @@
                 <span class="ppx-header__count" aria-hidden="true">{{ $header['unread'] > 99 ? '99+' : $header['unread'] }}</span>
             @endif
         </button>
+
+        <x-member.help />
 
         <div class="ppx-header__account">
             <button type="button" class="ppx-header__avatar-button" data-ppx-account aria-haspopup="true" aria-expanded="false" aria-controls="ppx-account-menu">

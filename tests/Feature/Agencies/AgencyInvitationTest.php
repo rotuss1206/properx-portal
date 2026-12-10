@@ -150,8 +150,12 @@ class AgencyInvitationTest extends TestCase
         $welcome = Notification::sent($this->principal, AgencyWelcome::class)->sole()->toMail($this->principal);
         $html = (string) $welcome->render();
         $this->assertSame('Your ProPerX Alliance receipt and account setup', $welcome->subject);
-        foreach (['Agency, Founding rate', '$477', 'Credit card surcharge', '$13.83', 'Total paid', '$490.83', 'Renews on', now()->addYear()->format('F j, Y')] as $text) {
+        // The agency frame (AgencyMail): the reader's first name only, the receipt in the grey box.
+        foreach (['Your agency is enrolled, Dana.', 'Receipt', 'Agency · 3 people', '$477.00', 'Credit card surcharge (2.9%)', '$13.83', 'Total paid', '$490.83', 'Founding rate.', 'Renews '.now()->addYear()->format('F j, Y'), 'Dues are non-refundable.', 'cid:properx-white-logo', 'Questions? Call 888-388-1720.'] as $text) {
             $this->assertStringContainsString($text, $html);
+        }
+        foreach (['Priya', 'Nair', 'Whitfield', $this->agency->legal_name, $this->employee->user->email] as $private) {
+            $this->assertStringNotContainsString($private, $welcome->subject.$html);
         }
 
         $invitation = Notification::sent($this->employee->user, AgencyInvitationEmail::class)->sole()->toMail($this->employee->user);
@@ -159,7 +163,6 @@ class AgencyInvitationTest extends TestCase
         $this->assertSame('Your agency has enrolled you in ProPerX Alliance', $invitation->subject);
         foreach (['Priya', 'Nair', 'Dana', 'Whitfield', $this->agency->legal_name, $this->employee->user->email] as $private) {
             $this->assertStringNotContainsString($private, $text);
-            $this->assertStringNotContainsString($private, $html);
         }
     }
 

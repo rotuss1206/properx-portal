@@ -10,15 +10,16 @@ use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Nova;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Where people go after the password and after the two-factor code. Nova's own responses follow any
+ * Where people go after the password, after the two-factor code and after a passkey sign-in. Nova's own responses follow any
  * "intended" address, which is whatever was opened while signed out, also someone else's page: a
  * staff dashboard for a member, or /member while MEMBER_AREA_ENABLED is off, both a 404. Here an
  * intended address counts only if this person can use it; otherwise they go home.
  */
-class SignInResponse implements LoginResponse, TwoFactorLoginResponse
+class SignInResponse implements LoginResponse, PasskeyLoginResponse, TwoFactorLoginResponse
 {
     /**
      * @param  Request  $request
@@ -39,7 +40,19 @@ class SignInResponse implements LoginResponse, TwoFactorLoginResponse
 
     private function home(User $user, Request $request): string
     {
+        if ($this->usesPartnerArea($user)) {
+            return route('partner.dashboard');
+        }
+
         return $this->usesMemberArea($user) ? route('member.dashboard') : Nova::initialPathUrl($request);
+    }
+
+    /**
+     * Partner logins have the partner area and nothing else.
+     */
+    private function usesPartnerArea(User $user): bool
+    {
+        return config('portal.partner_area.enabled') && $user->isPartner() && ! $user->isStaff();
     }
 
     private function usesMemberArea(User $user): bool
@@ -65,11 +78,15 @@ class SignInResponse implements LoginResponse, TwoFactorLoginResponse
             return $this->usesMemberArea($user) && $this->memberSectionIsOpen($user, $path);
         }
 
+        if ($this->isUnder($path, 'partner')) {
+            return $this->usesPartnerArea($user);
+        }
+
         if (! $this->isUnder($path, $novaPath)) {
             return true;
         }
 
-        return ! $this->usesMemberArea($user) && $this->novaResourceIsOpen($path, $novaPath, $request);
+        return ! $this->usesMemberArea($user) && ! $this->usesPartnerArea($user) && $this->novaResourceIsOpen($path, $novaPath, $request);
     }
 
     /**

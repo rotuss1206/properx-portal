@@ -77,6 +77,9 @@ class StaffAlerts
         'wordpress_cancellation' => 'a cancellation from properx.org',
         'wordpress_agency_start' => 'an agency enrollment started on properx.org',
         'wordpress_license_copy' => 'a license copy sent with an application from properx.org',
+        'wordpress_partner_opt_in' => 'a partner opt-in from properx.org',
+        'smartmode_opt_in' => 'a partner opt-in from SmartMode CRM',
+        'benefits_enrollment' => 'an enrollment from my-benefits.net',
         'stripe_webhook' => 'a Stripe webhook event',
     ];
 

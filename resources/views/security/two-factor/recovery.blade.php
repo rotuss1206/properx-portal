@@ -1,5 +1,5 @@
-<x-security.setup-layout :step="4" title="Save your recovery codes">
-    <p class="ppx-setup__text">If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe, such as a password manager. <strong>They won't be shown again here.</strong></p>
+<x-security.setup-layout :step="$method === 'app' ? 4 : 3" :method="$method" title="Save your recovery codes">
+    <p class="ppx-setup__text">If you ever can't use your usual method (a lost phone, a new computer, no access to your email), each of these codes lets you sign in once, after your password. Keep them somewhere safe, such as a password manager or a printed copy. <strong>They won't be shown again here.</strong></p>
 
     <ul class="ppx-setup__codes" id="ppx-setup-codes">
         @foreach ($codes as $code)

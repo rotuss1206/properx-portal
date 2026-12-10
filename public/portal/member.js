@@ -39,8 +39,16 @@
         var openButton = document.querySelector('[data-ppx-drawer-open]')
         var sidebar = document.getElementById('ppx-sidebar')
         var overlay = document.querySelector('.ppx-member__overlay')
-        var account = document.querySelector('[data-ppx-account]')
-        var accountMenu = account && document.getElementById(account.getAttribute('aria-controls'))
+        // Header menus: the account menu and the help panel (a button and the panel it controls).
+        var menus = []
+
+        document.querySelectorAll('[data-ppx-account], [data-ppx-menu]').forEach(function (button) {
+            var panel = document.getElementById(button.getAttribute('aria-controls'))
+
+            if (panel) {
+                menus.push({ button: button, panel: panel })
+            }
+        })
 
         // Collapse (desktop): icons only, names as tooltips and for screen readers.
         function applyCollapsed(collapsed) {
@@ -111,17 +119,13 @@
             }
         }
 
-        // Account menu.
-        function setAccountMenu(open) {
-            if (!account || !accountMenu) {
-                return
-            }
-
-            account.setAttribute('aria-expanded', open ? 'true' : 'false')
-            accountMenu.hidden = !open
+        // Account menu and help panel: one open at a time.
+        function setMenu(menu, open) {
+            menu.button.setAttribute('aria-expanded', open ? 'true' : 'false')
+            menu.panel.hidden = !open
 
             if (open) {
-                var firstItem = accountMenu.querySelector('a, button')
+                var firstItem = menu.panel.querySelector('a, button')
 
                 if (firstItem) {
                     firstItem.focus()
@@ -129,26 +133,38 @@
             }
         }
 
-        if (account && accountMenu) {
-            account.addEventListener('click', function () {
-                setAccountMenu(account.getAttribute('aria-expanded') !== 'true')
-            })
+        menus.forEach(function (menu) {
+            menu.button.addEventListener('click', function () {
+                var open = menu.button.getAttribute('aria-expanded') !== 'true'
 
-            document.addEventListener('click', function (event) {
-                if (!account.contains(event.target) && !accountMenu.contains(event.target)) {
-                    setAccountMenu(false)
+                menus.forEach(function (other) {
+                    if (other !== menu) {
+                        setMenu(other, false)
+                    }
+                })
+
+                setMenu(menu, open)
+            })
+        })
+
+        document.addEventListener('click', function (event) {
+            menus.forEach(function (menu) {
+                if (!menu.panel.hidden && !menu.button.contains(event.target) && !menu.panel.contains(event.target)) {
+                    setMenu(menu, false)
                 }
             })
-        }
+        })
 
         document.addEventListener('keydown', function (event) {
             if (event.key !== 'Escape') {
                 return
             }
 
-            if (accountMenu && !accountMenu.hidden) {
-                setAccountMenu(false)
-                account.focus()
+            var openMenu = menus.filter(function (menu) { return !menu.panel.hidden })[0]
+
+            if (openMenu) {
+                setMenu(openMenu, false)
+                openMenu.button.focus()
             } else if (root.classList.contains('ppx-member-menu-open')) {
                 setDrawer(false)
             }

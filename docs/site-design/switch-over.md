@@ -75,15 +75,11 @@ Afterwards:
 2. Footer 2.0 > Columns > Brand > **Logo (white)**: Content > Choose Image > `White.png`.
 3. **Publish**.
 
-**Booking link** ("Book a 20-minute call")
+**Call buttons**
 
-Every button uses `#book-a-call`. The address is set in one place:
-
-1. Header 2.0 > Navigator > the HTML widget "Book-a-call link (set it here)", the last one.
-2. Put the booking page address between the quotes of `var bookingUrl = '';`.
-3. Publish.
-
-While it is empty, the buttons do nothing.
+Since 2026-12-10 the former "Book a 20-minute call" buttons say "Call 888-388-1720" and dial `tel:+18883881720`:
+nothing to set. The HTML widget "Book-a-call link (set it here)" at the end of Header 2.0 is no longer used
+(no link points to `#book-a-call`); it can stay or be deleted.
 
 ## 4. Back up the current home page (on this site)
 
@@ -170,8 +166,110 @@ The imported templates and the images can stay: nothing shows them without displ
 - **Links still on `#`**:
   - Header: Cancellation, Our plan administrator, Leadership, PPO network lookup, Refer an agent.
   - Footer: Refer an agent, PPO network.
-  - `#book-a-call` until the booking address is set (step 3).
 - **Founding rate card** in the Benefits mega menu says "$169/yr until Dec 31, then $199": update it in January.
+
+## Fixes by hand (2026-12-10)
+
+For a site that already has Home 2.0 and the client's own edits (staging): do these in the Elementor editor instead
+of importing again. The JSON files in `export/` already contain them. Names below are the Navigator's.
+
+### 1. Swoosh inside the "01 Insure" panel
+
+The decoration at the top right of the navy panel must not show outside its rounded corners.
+
+1. Pages > Home > **Edit with Elementor** > Navigator: Everything your membership includes > **01 Insure**
+   (the navy panel; Advanced > CSS Classes shows `ppx2-insure`).
+2. Advanced > **Custom CSS**, paste:
+
+   ```css
+   /* The swoosh layer takes the panel's own size and corners, so nothing shows outside them. */
+   selector{position:relative;overflow:hidden;isolation:isolate}
+   selector::before{inset:0!important;width:auto!important;height:auto!important;border-radius:inherit!important;clip-path:inset(0 round 28px)!important;background-position:right -40px top -60px!important;background-size:640px 318px!important}
+   ```
+
+3. **Update**.
+
+### 2. The eye in "Group vision"
+
+01 Insure > Plans > Other plans > Group vision > **Eye icon** is an empty container (CSS Classes
+`ppx2-instile__value ppx2-instile__eye`); the eye was its CSS background. The editor shows an empty container as a
+dashed box with "+". The eye now lives in the container as an inline SVG:
+
+1. Drag an **HTML** widget from the panel onto the "+" in Eye icon.
+2. HTML Code, paste:
+
+   ```html
+   <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3.33 20C8.33 10 31.67 10 36.67 20C31.67 30 8.33 30 3.33 20" stroke="#F5C02E" stroke-width="3.33" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 20a5 5 0 1 0 10 0a5 5 0 1 0-10 0" stroke="#F5C02E" stroke-width="3.33" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   ```
+
+3. Click the **Eye icon** container > Advanced > **Custom CSS**, paste (removes the old background eye, so it is not
+   drawn twice):
+
+   ```css
+   selector{background:none!important;justify-content:center}
+   selector svg{display:block;width:40px;height:40px}
+   ```
+
+4. **Update**.
+
+The same drawing is `assets/home-insure-eye.svg`. An Icon widget with Font Awesome "eye" (Regular) also works, but it
+is a different, heavier eye than the design's.
+
+### 3. "Book a 20-minute call" becomes "Call 888-388-1720"
+
+Five places. Text, link and icon are the same everywhere:
+
+- Text: `Call 888-388-1720`
+- Link: `tel:+18883881720` ("Open in new window" off)
+- Icon (buttons only): click the icon > Icon Library > search `phone` > **phone-alt** (Solid; the handset turned to the
+  right) > Insert. Icon Position and Spacing stay.
+
+**Home page** (Pages > Home > Edit with Elementor), each a Button widget named "Book a call button":
+
+1. Hero > Text > Buttons > **Book a call button**.
+2. Simple, transparent membership > Cards > Side > Book a call card > **Book a call button**. The card's title and
+   text ("Not sure yet? Talk it through first." / "A free 20-minute call about plans, eligibility or pricing.") stay.
+3. Stop fighting for benefits alone > Text > Buttons > **Book a call button**.
+4. **Update**.
+
+**Header 2.0** (Templates > Theme Builder > Header 2.0 > Edit):
+
+1. Main bar > Menu and buttons > **Book a call button**: text, link, icon as above.
+2. Main bar > Menu and buttons > **Menu** (Mega Menu widget) > Content > Menu Items > the 5th item,
+   "Book a 20-minute call": Title `Call 888-388-1720`, Link `tel:+18883881720`. It shows only in the phone menu, as a
+   button under Resources.
+3. The HTML widget "Book-a-call link (set it here)" is no longer needed: leave it or delete it.
+4. **Update**.
+
+Check, logged out, at 1440 and on a phone: the four buttons and the phone menu item say "Call 888-388-1720"; on the
+phone they open the dialer; the navy panel's top right corner is round with the swoosh cut by it; "Group vision" shows
+the gold eye. Screenshots of the copy after these fixes: `review/stage9/`.
+
+### 4. Decorations as dim as in Figma
+
+Figma fades every swoosh and star through a luminance mask whose white gradient (opacity 1 to 0) it applies with the
+alpha squared; browsers apply it as is, so all of them looked brighter than the design. The fix is in each SVG: the
+mask's two stops become eleven with stop-opacity (1 - t)^2. Checked against Figma within 1-2 units per colour channel.
+The thin circles are corrected at the same time (1 px instead of 1.2, Figma's radii and centres), and the left swoosh
+of the closing call to action gets Figma's 50% opacity. Positions, sizes and layer opacities already matched Figma.
+
+One file per element in `staging-snippets/`; each starts with its Navigator path. Paste the rules (not the comment)
+at the end of that element's Advanced > **Custom CSS**, keep what is there, **Update**. Every rule has `!important`,
+so it wins over the section's own CSS.
+
+| File | Navigator | What it changes |
+|---|---|---|
+| `01-home-hero.css` | Home 2.0 > Hero | swoosh and star at the top right; the circle at the bottom left |
+| `02-home-01-insure.css` | Home 2.0 > Everything your membership includes > 01 Insure | replaces item 1's snippet: the same clipping to the corners plus the corrected SVG |
+| `03-home-pricing-card.css` | Home 2.0 > Simple, transparent membership > Cards > Founding member card | swoosh and star of the $169 card |
+| `04-home-final-cta.css` | Home 2.0 > Stop fighting for benefits alone | both circles; both swooshes (left one at 50%) |
+| `05-header-key-dates-card.css` | Header 2.0 > Main bar > Menu and buttons > Menu > Benefits dropdown > Columns > Key dates card | swoosh of the Benefits menu card |
+| `06-header-founding-card.css` | Header 2.0 > Main bar > Menu and buttons > Menu > Membership dropdown > Founding member card | swoosh of the Membership menu card |
+
+The dropdowns open in the editor by clicking the menu item in the Mega Menu widget's Content > Menu Items. Figma,
+before and after, 2x: `review/stage10/compare-*-2x.png` (the hero's Figma column is a 1x render, the largest the
+Figma API returns for that frame). The footer has no decorations. The two 0.18-opacity "SVG" frames in the agents cards
+are empty in Figma, so nothing is missing there. `export/home-2.0.json` and `export/header-2.0.json` contain all of it.
 
 ## Rehearsal on the local copy (2026-12-07)
 

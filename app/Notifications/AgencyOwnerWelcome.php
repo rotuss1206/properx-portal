@@ -35,7 +35,10 @@ class AgencyOwnerWelcome extends Notification
         $login = (string) (config('portal.agency_welcome.login_url') ?: url('/nova/login'));
         $greeting = trim($this->firstName) === '' ? 'Hi,' : 'Hi '.trim($this->firstName).',';
 
-        $mail = (new MailMessage)
+        $replyTo = config('portal.agency_welcome.reply_to');
+
+        // The agency emails' frame (AgencyMail); the client's text as it is.
+        $mail = AgencyMail::message('Your agency account is ready.', 'You’re receiving this because you enrolled your agency in ProPerX Alliance.', replies: filled($replyTo), contact: false)
             ->subject(self::SUBJECT)
             ->greeting($greeting)
             ->line('Welcome to ProPerX Alliance! We\'re glad to have you and your agency on board.')
@@ -52,7 +55,7 @@ class AgencyOwnerWelcome extends Notification
             ->line('Thank you for joining ProPerX Alliance. We look forward to growing together!')
             ->salutation("Warm regards,\n\n".implode("  \n", self::SIGNATURE));
 
-        if (filled($replyTo = config('portal.agency_welcome.reply_to'))) {
+        if (filled($replyTo)) {
             $mail->replyTo($replyTo);
         }
 

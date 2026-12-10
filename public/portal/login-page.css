@@ -348,6 +348,12 @@
 
 .ppx-login__sso:hover { border-color: var(--ppx-border-hover); background: var(--ppx-hover); }
 
+/* "Sign in with a passkey" sits above the SSO button, its error message between them. */
+.ppx-login__sso + .ppx-login__sso,
+.ppx-login__sso + .ppx-login__error + .ppx-login__sso { margin-top: 10px; }
+
+.ppx-login__sso:disabled { opacity: 0.7; cursor: default; }
+
 .ppx-login__sso .ppx-login__icon { width: 20px; height: 20px; color: var(--ppx-blue); }
 
 .ppx-login__sso:focus-visible,

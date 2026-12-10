@@ -30,6 +30,8 @@ class LicenseDocument extends Resource
 {
     public static $model = \App\Models\LicenseDocument::class;
 
+    public static bool $auditsViews = true;
+
     public static $title = 'original_filename';
 
     // File name, type and notes are encrypted at rest: no SQL search or sorting on them.

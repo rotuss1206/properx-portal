@@ -15,13 +15,16 @@ enum PaymentStatus: string
     case Unknown = 'unknown';
 
     /**
-     * Map a Stripe subscription status to the portal status.
+     * Map a Stripe subscription status to the portal status. Null means "says nothing yet":
+     * a new subscription is "incomplete" until its first payment clears, which is not a failed
+     * payment (invoice.paid or invoice.payment_failed follows; incomplete_expired if it never clears).
      */
-    public static function fromSubscriptionStatus(string $status): self
+    public static function fromSubscriptionStatus(string $status): ?self
     {
         return match ($status) {
+            'incomplete' => null,
             'active', 'trialing' => self::Active,
-            'past_due', 'unpaid', 'incomplete' => self::PastDue,
+            'past_due', 'unpaid' => self::PastDue,
             'canceled', 'incomplete_expired', 'paused' => self::Canceled,
             default => self::Unknown,
         };

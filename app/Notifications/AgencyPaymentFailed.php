@@ -24,13 +24,12 @@ class AgencyPaymentFailed extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
+        $mail = AgencyMail::message('Update your payment to keep everyone’s membership active.')
             ->subject("Action needed: your agency's ProPerX Alliance membership payment")
-            ->greeting('Hello,')
+            ->greeting('We couldn’t process your payment.')
             ->line("The payment for your agency's ProPerX Alliance membership did not go through.")
             ->line("Everyone on your agency's membership keeps their access for now. Please pay the invoice, or update the payment method, so it stays that way.");
 
-        return ($this->payUrl !== null ? $mail->action('Pay now', $this->payUrl) : $mail->line('Sign in to the member portal to see how to pay.'))
-            ->salutation("Regards,\nProPerX Alliance");
+        return $this->payUrl !== null ? $mail->action('Update payment', $this->payUrl) : $mail->line('Sign in to the member portal to see how to pay.');
     }
 }

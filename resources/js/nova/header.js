@@ -8,7 +8,8 @@
  *   - UserMenu     -> avatar with Profile, Security and Sign out;
  *   - ThemeDropdown -> nothing (not in the design);
  *   - NotificationCenter -> the member area's bell and notifications panel (public/portal/
- *     notify.js opens it, notify.css styles it) with Nova's own notifications;
+ *     notify.js opens it, notify.css styles it) with Nova's own notifications, and next to
+ *     the bell the help panel;
  *   - ConfirmsPassword -> the same, minus User Security's "Disable" while 2FA is required.
  * Render functions only (no unsafe-eval). If a swapped component throws, Nova's original
  * renders and html.ppx-nova-header is removed, so Nova's header comes back (for the panel
@@ -172,9 +173,80 @@
                 vm.open ? h('div', { class: 'ppx-header__menu-panel', id: 'ppx-account-menu' }, [
                     data.profileUrl ? link(data.profileUrl, 'profile', 'Profile') : null,
                     link(data.securityUrl, 'shield', 'Security'),
+                    // Outside Nova (the two-factor setup pages): a plain link, a full page load.
+                    data.methodsUrl ? h('a', { class: 'ppx-header__menu-item', href: data.methodsUrl }, [
+                        icon('shield-check', 'ppx-header__menu-icon'), ' Sign-in methods',
+                    ]) : null,
                     h('button', { type: 'button', class: 'ppx-header__menu-item', onClick: vm.signOut }, [
                         icon('sign-out', 'ppx-header__menu-icon'), ' Sign out',
                     ]),
+                ]) : null,
+            ])
+        },
+    }
+
+    // The help panel next to the bell, as in the member area (components/member/help.blade.php).
+    var HelpMenu = {
+        name: 'PortalHelpMenu',
+
+        data: function () {
+            return { open: false }
+        },
+
+        mounted: function () {
+            var vm = this
+
+            this.onDocumentClick = function (event) {
+                if (vm.open && !vm.$el.contains(event.target)) {
+                    vm.open = false
+                }
+            }
+
+            this.onKeydown = function (event) {
+                if (vm.open && event.key === 'Escape') {
+                    vm.open = false
+                    vm.$refs.button.focus()
+                }
+            }
+
+            document.addEventListener('click', this.onDocumentClick)
+            document.addEventListener('keydown', this.onKeydown)
+        },
+
+        beforeUnmount: function () {
+            document.removeEventListener('click', this.onDocumentClick)
+            document.removeEventListener('keydown', this.onKeydown)
+        },
+
+        render: function () {
+            var vm = this
+            var help = data.help
+            var entry = function (href, iconName, text, newTab) {
+                return h('a', {
+                    class: 'ppx-header__menu-item',
+                    href: href,
+                    target: newTab ? '_blank' : null,
+                    rel: newTab ? 'noopener noreferrer' : null,
+                }, [icon(iconName, 'ppx-header__menu-icon'), ' ' + text])
+            }
+
+            return h('div', { class: 'ppx-header__account ppx-header__help' }, [
+                h('button', {
+                    ref: 'button',
+                    type: 'button',
+                    class: 'ppx-header__button',
+                    'aria-haspopup': 'true',
+                    'aria-expanded': vm.open ? 'true' : 'false',
+                    'aria-controls': 'ppx-help-menu',
+                    'aria-label': 'Help',
+                    onClick: function () { vm.open = !vm.open },
+                }, [icon('help', 'ppx-header__icon')]),
+                vm.open ? h('div', { class: 'ppx-header__menu-panel ppx-header__help-panel', id: 'ppx-help-menu' }, [
+                    h('p', { class: 'ppx-header__help-title' }, 'Need help?'),
+                    h('p', { class: 'ppx-header__help-text' }, 'The ProPerX membership team is glad to help.'),
+                    entry(help.phoneUrl, 'phone', help.phone),
+                    entry('mailto:' + help.email, 'mail', help.email),
+                    help.url ? entry(help.url, 'help', 'Contact support', true) : null,
                 ]) : null,
             ])
         },
@@ -258,6 +330,18 @@
             readAll: function () {
                 this.$store.dispatch('nova/markAllNotificationsAsRead')
             },
+
+            // "Clear read": Nova can delete one notification or all of them, so the read ones
+            // go one by one and the list is fetched again. Unread ones stay.
+            clearRead: function () {
+                var vm = this
+                var refresh = function () { vm.$store.dispatch('nova/fetchNotifications') }
+
+                Promise.all(vm.notifications
+                    .filter(function (notification) { return !!notification.read_at })
+                    .map(function (notification) { return Nova.request().delete('/nova-api/nova-notifications/' + notification.id) })
+                ).then(refresh, refresh)
+            },
         },
 
         render: function () {
@@ -277,11 +361,14 @@
                 ])
             })
 
+            var anyRead = vm.notifications.some(function (notification) { return !!notification.read_at })
+
             var list = items.length
                 ? [
                     h('ul', { class: 'ppx-notify__list' }, items),
-                    unread ? h('div', { class: 'ppx-notify__actions' }, [
-                        h('button', { type: 'button', class: 'ppx-notify__read-all', onClick: vm.readAll }, 'Mark all read'),
+                    unread || anyRead ? h('div', { class: 'ppx-notify__actions' }, [
+                        anyRead ? h('button', { type: 'button', class: 'ppx-notify__read-all', onClick: vm.clearRead }, 'Clear read') : null,
+                        unread ? h('button', { type: 'button', class: 'ppx-notify__read-all', onClick: vm.readAll }, 'Mark all read') : null,
                     ]) : null,
                 ]
                 : [h('div', { class: 'ppx-notify__empty' }, [
@@ -302,6 +389,7 @@
                     h('span', { class: 'ppx-header__glyph ppx-header__glyph--bell', 'aria-hidden': 'true' }),
                     unread ? h('span', { class: 'ppx-header__count', 'aria-hidden': 'true' }, count) : null,
                 ]),
+                data.help ? h(HelpMenu) : null,
                 h('p', { class: 'ppx-visually-hidden ppx-notify-live', 'aria-live': 'polite' }, unread ? unread + ' unread notifications' : 'No unread notifications'),
                 h(Vue.Teleport, { to: 'body' }, [
                     h('div', { class: 'ppx-notify-backdrop', 'data-ppx-notify-close': '' }),

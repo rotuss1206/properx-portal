@@ -2,6 +2,7 @@
 
 namespace App\Services\Agencies;
 
+use App\Models\Agency;
 use App\Models\AgencyRegistrationDraft;
 use App\Services\Stripe\AgencyPriceCatalog;
 use App\Services\Stripe\MissingStripePriceException;
@@ -22,10 +23,14 @@ use Stripe\Subscription;
  * invoice the browser confirms with that token. The surcharge is a line of the first invoice
  * only. Requests carry idempotency keys from the draft and its contents, so a repeated click
  * returns the same customer and subscription. No member data goes into metadata.
+ * startActivation does the same for an agency staff created in Nova, paid by its principal.
  */
 class AgencyCheckout
 {
     public const METADATA_KIND = 'agency_enrollment';
+
+    /** A staff-created agency's first year, paid by its principal (startActivation). */
+    public const ACTIVATION_KIND = 'agency_activation';
 
     public function __construct(private AgencyPriceCatalog $catalog) {}
 
@@ -86,10 +91,58 @@ class AgencyCheckout
      */
     public function start(AgencyRegistrationDraft $draft, array $snapshot, AgencyQuote $quote, string $contentHash, array $earlier = []): array
     {
+        return $this->subscribe(
+            self::metadata($draft),
+            (string) ($snapshot['agency']['legal_name'] ?? ''),
+            (string) ($snapshot['agency']['billing_email'] ?? ''),
+            'properx-agency-customer-'.$draft->getKey(),
+            "properx-agency-subscription-{$draft->getKey()}-{$contentHash}",
+            $quote,
+            $contentHash,
+            $earlier,
+            ['draft' => $draft->getKey()],
+        );
+    }
+
+    /**
+     * The first year of an agency staff created in Nova, paid by its principal
+     * (App\Livewire\Member\ActivateAgency): the same customer and subscription as an enrollment,
+     * named from the agency itself and recognized by properx_kind = agency_activation.
+     *
+     * @param  array<string, mixed>  $earlier  the activation's earlier payment: customer, subscription, content
+     * @return array{customer: string, subscription: string, client_secret: string, payment_intent: string}
+     *
+     * @throws CheckoutException
+     */
+    public function startActivation(Agency $agency, AgencyQuote $quote, string $contentHash, array $earlier = []): array
+    {
+        return $this->subscribe(
+            self::activationMetadata($agency),
+            (string) $agency->legal_name,
+            (string) $agency->billing_email,
+            'properx-agency-activation-customer-'.$agency->getKey(),
+            "properx-agency-activation-subscription-{$agency->getKey()}-{$contentHash}",
+            $quote,
+            $contentHash,
+            $earlier,
+            ['agency' => $agency->getKey()],
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $metadata
+     * @param  array<string, mixed>  $earlier
+     * @param  array<string, int>  $logContext
+     * @return array{customer: string, subscription: string, client_secret: string, payment_intent: string}
+     *
+     * @throws CheckoutException
+     */
+    private function subscribe(array $metadata, string $name, string $email, string $customerKey, string $subscriptionKey, AgencyQuote $quote, string $contentHash, array $earlier, array $logContext): array
+    {
         $stripe = $this->stripe();
 
         try {
-            $customerId = is_string($earlier['customer'] ?? null) ? $earlier['customer'] : $this->createCustomer($draft, $snapshot);
+            $customerId = is_string($earlier['customer'] ?? null) ? $earlier['customer'] : $this->createCustomer($metadata, $name, $email, $customerKey);
 
             if (is_string($earlier['subscription'] ?? null)) {
                 $previous = $stripe->subscriptions->retrieve($earlier['subscription'], ['expand' => ['latest_invoice.confirmation_secret']]);
@@ -113,7 +166,7 @@ class AgencyCheckout
                 'items' => [$item],
                 'payment_behavior' => 'default_incomplete',
                 'payment_settings' => ['save_default_payment_method' => 'on_subscription', 'payment_method_types' => ['card', 'us_bank_account']],
-                'metadata' => self::metadata($draft) + ['properx_tier' => $quote->tier->value, 'properx_rate_type' => $quote->rateType->value],
+                'metadata' => $metadata + ['properx_tier' => $quote->tier->value, 'properx_rate_type' => $quote->rateType->value],
                 'expand' => ['latest_invoice.confirmation_secret'],
             ];
 
@@ -124,13 +177,13 @@ class AgencyCheckout
                 ]];
             }
 
-            $subscription = $stripe->subscriptions->create($params, ['idempotency_key' => "properx-agency-subscription-{$draft->getKey()}-{$contentHash}"]);
+            $subscription = $stripe->subscriptions->create($params, ['idempotency_key' => $subscriptionKey]);
         } catch (ApiErrorException $e) {
             $this->log('subscription', $e);
 
             throw CheckoutException::fromStripe($e);
         } catch (MissingStripePriceException $e) {
-            Log::error('Agency enrollment cannot be paid: Stripe prices are missing', ['draft' => $draft->getKey()]);
+            Log::error('Agency enrollment cannot be paid: Stripe prices are missing', $logContext);
 
             throw new CheckoutException(CheckoutException::GENERIC, previous: $e);
         }
@@ -192,16 +245,21 @@ class AgencyCheckout
     }
 
     /**
-     * @param  array<string, mixed>  $snapshot
+     * @return array<string, string>
      */
-    private function createCustomer(AgencyRegistrationDraft $draft, array $snapshot): string
+    public static function activationMetadata(Agency $agency): array
     {
-        $name = (string) ($snapshot['agency']['legal_name'] ?? '');
-        $email = (string) ($snapshot['agency']['billing_email'] ?? '');
+        return ['properx_kind' => self::ACTIVATION_KIND, 'properx_agency_id' => (string) $agency->getKey()];
+    }
 
+    /**
+     * @param  array<string, string>  $metadata
+     */
+    private function createCustomer(array $metadata, string $name, string $email, string $key): string
+    {
         $customer = $this->stripe()->customers->create(
-            ['name' => $name, 'email' => $email, 'metadata' => self::metadata($draft)],
-            ['idempotency_key' => 'properx-agency-customer-'.$draft->getKey().'-'.substr(hash('sha256', $name."\n".$email), 0, 16)],
+            ['name' => $name, 'email' => $email, 'metadata' => $metadata],
+            ['idempotency_key' => $key.'-'.substr(hash('sha256', $name."\n".$email), 0, 16)],
         );
 
         return (string) $customer->id;

@@ -38,6 +38,9 @@ final class PortalSidebar
             ? '#'.$profile->member_number
             : collect(Role::staff())->first(fn (Role $role) => $user->hasRole($role->value))?->value;
 
+        // Partner logins: the partner they sign in for.
+        $caption ??= $user->isPartner() ? $user->partnerCode?->partner_name : null;
+
         $initials = collect(preg_split('/\s+/', trim($name)) ?: [])
             ->filter()
             ->map(fn (string $part) => Str::upper(Str::substr($part, 0, 1)))

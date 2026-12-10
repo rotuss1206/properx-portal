@@ -9,7 +9,6 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 /**
  * The principal's receipt after adding people (G3): how many, the tier and rate, the prorated
@@ -51,40 +50,31 @@ class AgencyPeopleAdded extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $ends = CarbonImmutable::parse($this->periodEnds)->format('F j, Y');
-        $rows = [
-            [$this->moved ? 'Members moved to your agency' : 'People added', (string) $this->people],
-        ];
+        $rows = [];
 
         foreach ($this->lines as $line) {
-            $rows[] = [str_replace('|', '/', $line['description']), Money::exact($line['amount'])];
+            $rows[] = [$line['description'], Money::exact($line['amount'])];
         }
-
-        $rows[] = ['Prorated dues until '.$ends, Money::exact($this->subtotal)];
 
         if ($this->surcharge > 0) {
             $rows[] = ['Credit card surcharge', Money::exact($this->surcharge)];
         }
 
-        $rows[] = ['**Total paid**', '**'.Money::exact($this->total).'**'];
-        $rows[] = ['Paid with', str_replace('|', '/', $this->paymentMethod)];
-
-        $table = "| Receipt | |\n|:--|--:|\n".implode("\n", array_map(fn (array $row) => '| '.$row[0].' | '.$row[1].' |', $rows));
         $tier = AgencyTier::tryFrom($this->tier)?->label() ?? $this->tier;
+        $count = $this->people === 1 ? '1 person' : "{$this->people} people";
 
-        $mail = (new MailMessage)
+        $mail = AgencyMail::message('Your receipt for the change to your roster.')
             ->subject($this->moved ? 'A member was moved to your agency’s ProPerX Alliance membership' : 'People added to your agency’s ProPerX Alliance membership')
-            ->greeting('Hello,')
+            ->greeting('Your roster changed.')
             ->line($this->moved
-                ? 'ProPerX has moved an existing ProPerX member to your agency, and the prorated payment has been received with your saved payment method. They keep their account, so no invitation is sent; you can see them under My agency.'
-                : ($this->people === 1 ? 'One person has' : "{$this->people} people have").' been added to your agency, and the payment has been received. Each of them gets an email invitation to set up their account.')
-            ->line(new HtmlString($table));
+                ? "{$count} moved to your agency by ProPerX. The prorated payment has been received with your saved payment method. They keep their account, so no invitation is sent; you can see them under My agency."
+                : "{$count} added, and the payment has been received. Each of them gets an email invitation to set up their account.")
+            ->line(AgencyMail::box('Receipt', $rows, ['Paid · '.$this->paymentMethod, Money::exact($this->total)], "Prorated until your renewal on {$ends}. Dues are non-refundable."));
 
         if ($this->tierChanged) {
             $mail->line("Your agency has moved up to {$tier}: everyone's rate is now ".Money::format($this->rate).' a year, prorated above for the rest of the year.');
         }
 
-        return $mail
-            ->action('Open my agency', route('member.agency'))
-            ->salutation("Regards,\nProPerX Alliance");
+        return $mail->action('View roster', route('member.agency'));
     }
 }

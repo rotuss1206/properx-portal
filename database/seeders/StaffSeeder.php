@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\Role;
 use App\Services\ApiKeys\ApiKeyManager;
 use App\Services\ServiceAccount;
+use Database\Seeders\Support\DemoGuard;
 use Database\Seeders\Support\DemoPeople;
 use Illuminate\Database\Seeder;
 
@@ -32,6 +33,8 @@ class StaffSeeder extends Seeder
 
     public function run(): void
     {
+        DemoGuard::refuseInProduction(self::class);
+
         foreach (self::STAFF as $email => [$name, $role]) {
             DemoPeople::user($email, $name, $role);
         }

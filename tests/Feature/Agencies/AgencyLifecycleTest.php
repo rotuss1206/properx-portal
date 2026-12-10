@@ -174,7 +174,7 @@ class AgencyLifecycleTest extends TestCase
     {
         $mail = (new AgencyPaymentFailed('https://invoice.stripe.test/i/renewal'))->toMail($this->principal);
 
-        $this->assertSame('Pay now', $mail->actionText);
+        $this->assertSame('Update payment', $mail->actionText);
         $this->assertSame('https://invoice.stripe.test/i/renewal', $mail->actionUrl);
         $rendered = (string) $mail->render();
         $this->assertStringNotContainsString($this->agency->legal_name, $rendered);

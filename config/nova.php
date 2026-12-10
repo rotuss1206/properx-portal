@@ -5,6 +5,7 @@ use App\Http\Middleware\RedirectUnavailableNovaDashboard;
 use App\Http\Middleware\RequireAcceptedInvitation;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SendMembersToMemberArea;
+use App\Http\Middleware\SendPartnersToPartnerArea;
 use Illuminate\Http\Middleware\CheckResponseForModifications;
 use Laravel\Nova\Actions\ActionResource;
 use Laravel\Nova\Http\Middleware\Authenticate;
@@ -113,6 +114,8 @@ return [
         Authenticate::class,
         // \Laravel\Nova\Http\Middleware\AuthenticateSession::class,
         // \Laravel\Nova\Http\Middleware\EnsureEmailIsVerified::class,
+        // Before Nova's gate: partner logins are not Nova users and go to /partner instead of a 403.
+        SendPartnersToPartnerArea::class,
         Authorize::class,
         RequireTwoFactor::class,
         RequireAcceptedInvitation::class,

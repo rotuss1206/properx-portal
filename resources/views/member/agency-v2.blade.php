@@ -44,6 +44,10 @@
                 @endif
             </div>
 
+            {{-- A staff-created agency, not paid yet (Agency::needsActivation): activation instead of Add people. --}}
+            @if ($agency->needsActivation())
+                <x-join-v2.notice role="status">ProPerX has set up your agency. To make it active, add the people joining with you (at least one more person) and pay the first year's dues. <a href="{{ route('member.agency.activate') }}">Activate your agency</a></x-join-v2.notice>
+            @endif
             @if (session('status'))
                 <x-join-v2.notice type="ok" role="status">{{ session('status') }}</x-join-v2.notice>
             @endif
@@ -58,7 +62,11 @@
             <section class="jv2-section pav2-card pav2-people" id="people" aria-labelledby="people-title">
                 <div class="pav2-card-head">
                     <h2 id="people-title">People <span class="pav2-count">· {{ $people_count }}</span></h2>
-                    <a class="jv2-btn jv2-btn-primary pav2-add" href="{{ route('member.agency.add') }}"><x-join-v2.icon name="plus" />Add people</a>
+                    @if ($agency->needsActivation())
+                        <a class="jv2-btn jv2-btn-primary pav2-add" href="{{ route('member.agency.activate') }}"><x-join-v2.icon name="plus" />Activate your agency</a>
+                    @else
+                        <a class="jv2-btn jv2-btn-primary pav2-add" href="{{ route('member.agency.add') }}"><x-join-v2.icon name="plus" />Add people</a>
+                    @endif
                 </div>
 
                 <div class="pav2-tools">

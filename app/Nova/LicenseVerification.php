@@ -35,6 +35,8 @@ class LicenseVerification extends Resource
 {
     public static $model = \App\Models\MemberProfile::class;
 
+    public static bool $auditsViews = true;
+
     public static $group = 'Members';
 
     public static $search = ['first_name', 'last_name'];

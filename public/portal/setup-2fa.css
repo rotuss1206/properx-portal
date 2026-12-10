@@ -161,8 +161,127 @@ body.ppx-setup {
 
 .ppx-setup__check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ppx-navy-500); }
 
+.ppx-setup__signout { text-decoration: none; }
+
+.ppx-setup__actions--start { justify-content: flex-start; margin-top: 4px; }
+
+/* "Send a new code" and other quiet actions that are buttons. */
+.ppx-setup__resend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; color: var(--ppx-muted); font-size: 13px; }
+
+.ppx-setup__link { padding: 0; border: 0; background: transparent; color: var(--ppx-blue); font: inherit; font-weight: 600; cursor: pointer; }
+
+.ppx-setup__link:hover { text-decoration: underline; }
+
+.ppx-setup__resend + .ppx-notice { margin-top: 20px; margin-bottom: 0; }
+
+.ppx-setup__other { display: grid; gap: 6px; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--ppx-line); color: var(--ppx-muted); font-size: 13px; list-style: none; }
+
+.ppx-setup__more { margin-top: 4px; }
+
+.ppx-setup__more summary { color: var(--ppx-blue); font-weight: 600; cursor: pointer; }
+
+.ppx-setup__more[open] summary { margin-bottom: 8px; }
+
+/*
+ * The methods to choose from (security/two-factor/intro.blade.php): one card each, strongest
+ * first, with its rating as words and as a three-bar meter.
+ */
+.ppx-setup__methods { display: grid; gap: 12px; min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
+
+.ppx-method { padding: 14px 16px; border: 1px solid var(--ppx-border); border-radius: var(--ppx-radius); background: var(--ppx-surface); }
+
+.ppx-method:has(.ppx-method__radio:checked) { border-color: var(--ppx-navy-500); box-shadow: 0 0 0 1px var(--ppx-navy-500); background: #f7fafd; }
+
+.ppx-method:has(.ppx-method__radio:disabled) { background: var(--ppx-hover); }
+
+.ppx-method__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.ppx-method__radio { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ppx-navy-500); cursor: pointer; }
+
+.ppx-method__name { color: var(--ppx-ink); font-family: var(--ppx-heading); font-size: 15px; font-weight: 600; }
+
+label.ppx-method__name[for] { cursor: pointer; }
+
+.ppx-method__pick { margin-left: auto; color: var(--ppx-green-700); font-size: 12px; font-weight: 600; }
+
+.ppx-method__head .ppx-badge { margin-left: auto; }
+
+.ppx-method__rating { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+
+.ppx-meter { display: inline-flex; gap: 3px; }
+
+.ppx-meter i { width: 18px; height: 6px; border-radius: 3px; background: var(--ppx-line); }
+
+.ppx-meter--3 i { background: var(--ppx-green); }
+
+.ppx-meter--2 i:nth-child(-n+2) { background: var(--ppx-navy-500); }
+
+.ppx-meter--1 i:first-child { background: #c98a00; }
+
+.ppx-method__about { margin-top: 8px; font-size: 13px; }
+
+.ppx-method__about p { margin: 0 0 4px; }
+
+.ppx-method__about strong { color: var(--ppx-ink); font-weight: 600; }
+
+.ppx-method__note { margin: 8px 0 0; color: var(--ppx-badge-warning-fg); font-size: 13px; font-weight: 600; }
+
+.ppx-method__keys { display: grid; gap: 8px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--ppx-line); list-style: none; }
+
+.ppx-method__key { display: grid; font-size: 13px; }
+
+.ppx-method__key strong { color: var(--ppx-ink); font-weight: 600; overflow-wrap: anywhere; }
+
+.ppx-method__key span { color: var(--ppx-muted); font-size: 12px; }
+
+.ppx-method__remove { margin-top: 8px; font-size: 13px; }
+
+.ppx-method__remove summary { width: fit-content; color: var(--ppx-badge-danger-fg); font-weight: 600; cursor: pointer; }
+
+.ppx-method__confirm { display: grid; gap: 10px; justify-items: start; margin-top: 8px; padding: 12px; border-radius: var(--ppx-radius-sm); background: var(--ppx-badge-danger-bg); }
+
+.ppx-method__confirm p { margin: 0; color: var(--ppx-ink); }
+
+.ppx-method__confirm .ppx-field { width: 100%; max-width: 280px; }
+
+/*
+ * Step-by-step guides (the authenticator app, a passkey): a picture beside each numbered step.
+ */
+.ppx-guide { display: grid; gap: 18px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: ppx-guide; }
+
+.ppx-guide__step { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 4px 16px; align-items: start; counter-increment: ppx-guide; }
+
+.ppx-guide__art { display: block; width: 128px; height: auto; border-radius: var(--ppx-radius); }
+
+.ppx-guide__body p { margin: 0 0 8px; }
+
+.ppx-guide__body .ppx-field { margin-top: 4px; }
+
+.ppx-guide__title { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 6px; color: var(--ppx-ink); font-family: var(--ppx-heading); font-size: 15px; font-weight: 600; line-height: 1.35; }
+
+.ppx-guide__title::before {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ppx-navy-500);
+    color: #fff;
+    font-size: 12px;
+    content: counter(ppx-guide);
+}
+
+.ppx-guide__wide { grid-column: 1 / -1; }
+
 .ppx-setup__signout:focus-visible,
-.ppx-setup__back:focus-visible { outline: 2px solid var(--ppx-blue-focus); outline-offset: 2px; }
+.ppx-setup__back:focus-visible,
+.ppx-setup__link:focus-visible,
+.ppx-setup__more summary:focus-visible,
+.ppx-method__remove summary:focus-visible { outline: 2px solid var(--ppx-blue-focus); outline-offset: 2px; border-radius: 4px; }
+
+.ppx-method__radio:focus-visible { outline: 2px solid var(--ppx-blue-focus); outline-offset: 2px; }
 
 @media (max-width: 600px) {
     .ppx-setup__top { padding: 10px 16px; }
@@ -176,4 +295,8 @@ body.ppx-setup {
     .ppx-setup__title { font-size: 19px; }
 
     .ppx-setup__codes { grid-template-columns: minmax(0, 1fr); }
+
+    .ppx-guide__step { grid-template-columns: minmax(0, 1fr); }
+
+    .ppx-guide__art { width: 160px; }
 }

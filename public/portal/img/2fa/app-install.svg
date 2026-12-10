@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" width="160" height="110" role="img" aria-label="A phone with an authenticator app being installed">
+  <rect width="160" height="110" rx="10" fill="#e4edf7"/>
+  <rect x="54" y="10" width="52" height="90" rx="9" fill="#fff" stroke="#0f3b66" stroke-width="2.5"/>
+  <rect x="72" y="15" width="16" height="3" rx="1.5" fill="#cdd6e0"/>
+  <rect x="64" y="32" width="32" height="32" rx="8" fill="#16528f"/>
+  <path d="M80 39c3 2.4 6 3.4 9 3.6v6.8c0 5-3.6 8-9 9.6-5.400-1.600-9-4.600-9-9.600v-6.800c3-.2 6-1.200 9-3.600z" fill="#fff"/>
+  <path d="M75.800 49.200l3 3 5.600-5.800" fill="none" stroke="#16528f" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="64" y="70" width="32" height="5" rx="2.500" fill="#cdd6e0"/>
+  <rect x="70" y="79" width="20" height="4" rx="2" fill="#e2e8f0"/>
+  <circle cx="108" cy="72" r="13" fill="#ffd24d" stroke="#fff" stroke-width="3"/>
+  <path d="M108 65v12m-5-4.500l5 5 5-5" fill="none" stroke="#0a2d4b" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

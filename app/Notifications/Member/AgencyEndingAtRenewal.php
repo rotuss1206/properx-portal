@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,15 +43,14 @@ class AgencyEndingAtRenewal extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $date = CarbonImmutable::parse($this->endsOn)->format('F j, Y');
-        $mail = (new MailMessage)
+        $mail = AgencyMail::message("Your agency's membership ends on {$date}.")
             ->subject('Your agency’s ProPerX Alliance membership will not renew')
-            ->greeting('Hello,')
+            ->greeting('Your agency’s membership will not renew.')
             ->line("An agency membership needs at least two people. After the changes on your agency's list, your agency's membership ends on {$date} and will not renew.")
             ->line('Until then everything stays as it is. To stay a member after that, you can apply for an individual membership.');
 
         $url = config('portal.registration.individual_url');
 
-        return ($url ? $mail->action('Apply as an individual member', (string) $url) : $mail)
-            ->salutation("Regards,\nProPerX Alliance");
+        return $url ? $mail->action('Continue individually', (string) $url) : $mail;
     }
 }

@@ -73,8 +73,27 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             Nova::style('portal-theme', resource_path('css/nova/theme.css'));
 
             // Branded sign-in page (public/portal, loaded by the vendor/nova/partials/meta view).
-            Nova::provideToScript(['loginPage' => ['supportUrl' => config('portal.brand.support_url') ?: null]]);
+            Nova::provideToScript(['loginPage' => [
+                'supportUrl' => config('portal.brand.support_url') ?: null,
+                // "Sign in with a passkey" (public/portal/passkey.js, routes/security.php).
+                'passkey' => ['options' => route('security.passkey.options'), 'login' => route('security.passkey.login')],
+                'otherWaysUrl' => $this->otherWaysUrl($event->request),
+            ]]);
         });
+    }
+
+    /**
+     * On the code page at sign-in: the portal's own second step, when the person whose password
+     * was just accepted also has a passkey or emailed codes. Null for everyone else.
+     */
+    private function otherWaysUrl(Request $request): ?string
+    {
+        $id = $request->hasSession() ? $request->session()->get('login.id') : null;
+        $pending = $id === null ? null : User::find($id);
+
+        return $pending !== null && ($pending->hasEmailCodes() || $pending->hasPasskey())
+            ? route('security.sign-in')
+            : null;
     }
 
     /**

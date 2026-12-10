@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Notifications\StaffAccountCreated;
 use App\Nova\Concerns\AuthorizesUserResource;
+use App\Nova\Concerns\ManagesAccountAccess;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -26,7 +27,7 @@ use Laravel\Nova\Http\Requests\NovaRequest;
  */
 class Staff extends Resource
 {
-    use AuthorizesUserResource;
+    use AuthorizesUserResource, ManagesAccountAccess;
 
     public static $model = User::class;
 
@@ -138,7 +139,14 @@ class Staff extends Resource
             DateTime::make('Last login', 'last_login_at')
                 ->exceptOnForms()
                 ->sortable(),
+
+            $this->signInField(),
         ];
+    }
+
+    public function actions(NovaRequest $request): array
+    {
+        return $this->accountAccessActions();
     }
 
     private function isExecutiveDirector(): bool

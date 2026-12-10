@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -62,15 +63,26 @@ class RenewalReminder extends Notification
             'Payment method' => $this->facts['method'] ?? 'The payment method on file',
         ]);
 
+        if ($agency) {
+            // The agency frame: the renewal in the grey box (AgencyMail).
+            $box = collect($rows)->map(fn ($value, $label) => [$label, $value])->values()->all();
+
+            return AgencyMail::message("Your agency's membership renews {$when}.")
+                ->subject('Your agency’s ProPerX Alliance membership renews '.$when)
+                ->greeting('Your membership renews '.$when.'.')
+                ->line("Your agency's membership renews automatically. Here is what will be charged:")
+                ->line(AgencyMail::box('Renewal', $box))
+                ->line('To change the payment method or see your invoices, open Billing in the member portal.')
+                ->action('Review renewal', route('member.billing'));
+        }
+
         // A markdown table, rendered by the mail layout (as the welcome email's receipt).
         $table = "| Renewal | |\n|:--|--:|\n".collect($rows)->map(fn ($value, $label) => "| {$label} | ".str_replace('|', '/', $value).' |')->implode("\n");
 
         return (new MailMessage)
-            ->subject($agency ? 'Your agency’s ProPerX Alliance membership renews '.$when : 'Your ProPerX Alliance membership renews '.$when)
+            ->subject('Your ProPerX Alliance membership renews '.$when)
             ->greeting('Hello,')
-            ->line($agency
-                ? "Your agency's membership renews automatically {$when}. Here is what will be charged:"
-                : "Your membership renews automatically {$when}. Here is what will be charged:")
+            ->line("Your membership renews automatically {$when}. Here is what will be charged:")
             ->line(new HtmlString($table))
             ->line('To change the payment method or see your invoices, open Billing in the member portal.')
             ->action('Review billing', route('member.billing'))

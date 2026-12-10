@@ -26,13 +26,25 @@
                 @endif
             </dd>
         </div>
+        <div class="ppx-kv__row">
+            <dt>Sign-in methods</dt>
+            <dd>
+                @foreach (auth()->user()->twoFactorMethods() as $method)
+                    <span class="ppx-profile__method">{{ $method->label() }} <x-ppx.badge :variant="$method->badge()" :dot="false">{{ $method->rating() }}</x-ppx.badge></span>
+                @endforeach
+                @if (auth()->user()->hasOnlyWeakTwoFactor())
+                    <span class="ppx-kv__note">Emailed codes are the weakest method. Add a passkey or an authenticator app for stronger protection.</span>
+                @endif
+                <a class="ppx-link" href="{{ route('security.two-factor') }}">Add or remove a method</a>
+            </dd>
+        </div>
         <div class="ppx-kv__row"><dt>Recovery codes</dt><dd>{{ $profile->recoveryCodeCount() }} available</dd></div>
     </dl>
 
     @if ($newCodes)
         <div class="ppx-profile__codes" role="group" aria-labelledby="ppx-new-codes">
             <h3 class="ppx-profile__subtitle" id="ppx-new-codes">Your new recovery codes</h3>
-            <p class="ppx-profile__text">Save them somewhere safe now: they are shown only this once. Each works one time if you lose access to your authenticator app.</p>
+            <p class="ppx-profile__text">Save them somewhere safe now: they are shown only this once. Each works one time if you can't use your usual sign-in method.</p>
             <ul class="ppx-profile__code-list">
                 @foreach ($newCodes as $code)
                     <li><code>{{ $code }}</code></li>

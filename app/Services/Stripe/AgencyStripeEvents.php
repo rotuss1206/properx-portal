@@ -55,8 +55,20 @@ class AgencyStripeEvents
         $metadata = self::subscriptionMetadata($event);
         $agency = $customerId === null ? null : Agency::query()->where('stripe_customer_id', $customerId)->first();
 
-        if ($agency === null && ($metadata['properx_kind'] ?? null) !== AgencyCheckout::METADATA_KIND) {
+        $kind = $metadata['properx_kind'] ?? null;
+
+        if ($agency === null && $kind !== AgencyCheckout::METADATA_KIND && $kind !== AgencyCheckout::ACTIVATION_KIND) {
             return null;
+        }
+
+        // A staff-created agency's first year (AgencyCheckout::startActivation): it has no customer id
+        // until it is activated, so it is found by the id in the subscription's metadata.
+        if ($agency === null && $kind === AgencyCheckout::ACTIVATION_KIND) {
+            return match ($event->type) {
+                'invoice.paid' => $this->activationPaid($event, $metadata, $customerId),
+                'invoice.payment_failed' => $this->activationFailed($metadata),
+                default => 'agency_ignored',
+            };
         }
 
         if ($agency === null) {
@@ -289,6 +301,67 @@ class AgencyStripeEvents
         $result = $this->enrollment->complete($draft, $subscriptionId, $customerId, $paidThrough, Carbon::createFromTimestamp((int) $event->created));
 
         return $result['created'] ? 'agency_enrolled' : 'agency_paid';
+    }
+
+    /**
+     * The first invoice of a staff-created agency's activation: activates it if the principal's page
+     * has not (also a bank payment that cleared after the page was left).
+     *
+     * @param  array<string, string>  $metadata
+     */
+    private function activationPaid(Event $event, array $metadata, ?string $customerId): string
+    {
+        $object = $event->data->object;
+        $subscriptionId = self::subscriptionId($object);
+        $agency = Agency::query()->find((int) ($metadata['properx_agency_id'] ?? 0));
+
+        if ($subscriptionId === null || $customerId === null || $agency === null) {
+            Log::warning('Agency activation paid but its agency is gone', ['event' => $event->id, 'subscription' => $subscriptionId]);
+
+            return 'agency_unmatched';
+        }
+
+        if ($agency->stripe_subscription_id !== $subscriptionId && ($agency->activation['subscription'] ?? null) !== $subscriptionId) {
+            Log::warning('Agency activation paid for a subscription the agency is not waiting for', ['event' => $event->id, 'agency' => $agency->getKey(), 'subscription' => $subscriptionId]);
+
+            return 'agency_unmatched';
+        }
+
+        $result = $this->enrollment->activate($agency, $subscriptionId, $customerId, self::paidThrough($object), Carbon::createFromTimestamp((int) $event->created));
+
+        return $result['created'] ? 'agency_activated' : 'agency_paid';
+    }
+
+    /**
+     * A bank payment of an activation that was processing failed: the principal can pay again on
+     * /member/agency/activate, and gets an email saying so.
+     *
+     * @param  array<string, string>  $metadata
+     */
+    private function activationFailed(array $metadata): string
+    {
+        $agency = Agency::query()->find((int) ($metadata['properx_agency_id'] ?? 0));
+        $activation = $agency?->activation;
+
+        if ($agency === null || ! $agency->needsActivation() || ($activation['status'] ?? null) !== 'processing') {
+            return 'agency_ignored';
+        }
+
+        $agency->forceFill(['activation' => [
+            'status' => 'failed',
+            'message' => "Your bank didn't complete the payment, so nothing was charged. Please choose another bank account or a card.",
+            'snapshot' => null,
+            // The activation page puts these back on the list (the email says the list is saved).
+            'people' => $activation['snapshot']['people']['rows'] ?? [],
+        ] + $activation])->saveQuietly();
+
+        try {
+            $agency->principal?->notifyNow(new AgencyBankPaymentFailed(route('member.agency.activate'), activation: true));
+        } catch (Throwable $e) {
+            Log::warning('Agency activation: the failed bank payment email could not be sent', ['agency' => $agency->getKey(), 'error' => $e::class]);
+        }
+
+        return 'agency_payment_failed';
     }
 
     /**

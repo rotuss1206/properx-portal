@@ -10,6 +10,7 @@ use App\Enums\Role;
 use App\Nova\Actions\CancelAgencyMembership;
 use App\Nova\Actions\ChangeAgencyRateType;
 use App\Nova\Actions\ChangeAgencyTier;
+use App\Nova\Actions\SendActivationInvite;
 use App\Rules\EligiblePrincipal;
 use App\Rules\UniqueBlindIndex;
 use App\Services\Agencies\AgencyPricingService;
@@ -187,6 +188,7 @@ class Agency extends Resource
                 ->options(self::enumOptions(AgencyStatus::cases()))
                 ->rules('required', Rule::enum(AgencyStatus::class))
                 ->default(AgencyStatus::Pending->value)
+                ->help('A new agency stays Pending, with no payment, until its principal activates it: save it, then run "Send activation email". The principal signs in, adds their people (at least one more) and pays the first year.')
                 ->onlyOnForms(),
 
             // Reassigning the principal moves the Agency Principal role (staff only, never self-serve).
@@ -329,6 +331,13 @@ class Agency extends Resource
         return [
             ChangeAgencyTier::make()->canSee($canOverride)->canRun($canOverride),
             ChangeAgencyRateType::make()->canSee($canOverride)->canRun($canOverride),
+
+            // An agency created here has no subscription: its principal activates it (people and the
+            // first year's payment) on /member/agency/activate once staff send this email.
+            SendActivationInvite::make()
+                ->sole()
+                ->canSee(fn (Request $request) => (bool) Nova::user($request)?->checkPermissionTo('agencies.update'))
+                ->canRun(fn (NovaRequest $request, \App\Models\Agency $agency) => (bool) Nova::user($request)?->checkPermissionTo('agencies.update') && $agency->needsActivation()),
 
             // Agencies with people or a payment are canceled, never deleted (AgencyPolicy::delete).
             CancelAgencyMembership::make()

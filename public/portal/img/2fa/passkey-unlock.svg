@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" width="160" height="110" role="img" aria-label="A device asking for a fingerprint, a face or a PIN">
+  <rect width="160" height="110" rx="10" fill="#e4edf7"/>
+  <rect x="12" y="12" width="136" height="86" rx="9" fill="#fff" stroke="#0f3b66" stroke-width="2.500"/>
+  <rect x="50" y="21" width="60" height="5" rx="2.500" fill="#cdd6e0"/>
+  <g fill="none" stroke="#16528f" stroke-width="2.300" stroke-linecap="round">
+    <rect x="22" y="36" width="34" height="38" rx="7" fill="#f6f8fb" stroke="#cdd6e0" stroke-width="1.500"/>
+    <path d="M31 62c-1.500-9 1.500-17 8-17s9.500 8 8 17M35 65c-1-7 .5-14 4-14s5 7 4 14M39 56v9"/>
+    <rect x="63" y="36" width="34" height="38" rx="7" fill="#f6f8fb" stroke="#cdd6e0" stroke-width="1.500"/>
+    <path d="M70 48v-5h5m10 0h5v5m0 14v5h-5m-10 0h-5v-5"/>
+    <path d="M76 51v2m8-2v2m-4-1v5h-1.500m-3 4c2.500 2 6.500 2 9 0"/>
+    <rect x="104" y="36" width="34" height="38" rx="7" fill="#f6f8fb" stroke="#cdd6e0" stroke-width="1.500"/>
+  </g>
+  <g fill="#16528f"><circle cx="113" cy="55" r="2.600"/><circle cx="121" cy="55" r="2.600"/><circle cx="129" cy="55" r="2.600"/></g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="7" font-weight="700" fill="#5f7185" text-anchor="middle">
+    <text x="39" y="87">Fingerprint</text><text x="80" y="87">Face</text><text x="121" y="87">PIN</text>
+  </g>
+</svg>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\IntakeController;
 use App\Http\Controllers\Api\ServiceAccountController;
+use App\Http\Controllers\Api\SmartModeWebhookController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,26 @@ Route::post('/api/intake/agency-start', [IntakeController::class, 'agencyStart']
     ->withoutMiddleware('throttle:120,1')
     ->middleware('throttle:agency-handoff')
     ->name('intake.agency-start');
+
+// "Yes, keep me in the loop" on a partner's page on properx.org (the partner area's opt-in count).
+Route::post('/api/intake/partner-opt-in', [IntakeController::class, 'partnerOptIn'])
+    ->withoutMiddleware('throttle:120,1')
+    ->middleware('throttle:intake')
+    ->name('intake.partner-opt-in');
+
+// The same opt-ins from SmartMode CRM, where they are kept today: a shared secret in a header.
+// Off (404) until SMARTMODE_WEBHOOK_SECRET is set.
+Route::post('/api/webhooks/smartmode/opt-in', SmartModeWebhookController::class)
+    ->withoutMiddleware('throttle:120,1')
+    ->middleware('throttle:intake')
+    ->name('webhooks.smartmode.opt-in');
+
+// Someone enrolled in group health on my-benefits.net (the partner area's enrollment count):
+// signed like the calls above, with that site's own secret (BENEFITS_INTAKE_SECRET).
+Route::post('/api/intake/benefit-enrollment', [IntakeController::class, 'benefitEnrollment'])
+    ->withoutMiddleware('throttle:120,1')
+    ->middleware('throttle:intake')
+    ->name('intake.benefit-enrollment');
 
 Route::post('/api/intake/ping', [IntakeController::class, 'ping'])
     ->withoutMiddleware('throttle:120,1')

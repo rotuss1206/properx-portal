@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -45,9 +46,11 @@ class MembershipExpired extends Notification implements ShouldQueue
     {
         $agency = $this->kind === RenewalReminder::AGENCY;
 
-        return (new MailMessage)
-            ->subject('Your membership has expired')
-            ->greeting('Hello,')
+        $mail = $agency
+            ? AgencyMail::message('Renew to restore everyone’s access.')->greeting('Your agency’s membership has expired.')
+            : (new MailMessage)->greeting('Hello,');
+
+        $mail->subject('Your membership has expired')
             ->line($agency
                 ? "Your agency's ProPerX Alliance membership has expired, so your people's memberships are inactive."
                 : 'Your ProPerX Alliance membership has expired.')
@@ -55,7 +58,8 @@ class MembershipExpired extends Notification implements ShouldQueue
                 ? 'Everyone can still sign in, but certificates, the compliance library and documents are closed. Each person has been told.'
                 : 'You can still sign in, but your certificate, the compliance library and documents are closed.')
             ->line('Renew to restore access: as soon as the payment goes through, everything opens again.')
-            ->action('Renew my membership', route('member.billing'))
-            ->salutation("Regards,\nProPerX Alliance");
+            ->action('Renew my membership', route('member.billing'));
+
+        return $agency ? $mail : $mail->salutation("Regards,\nProPerX Alliance");
     }
 }

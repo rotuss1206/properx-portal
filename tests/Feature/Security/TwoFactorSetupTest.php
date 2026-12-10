@@ -191,9 +191,9 @@ class TwoFactorSetupTest extends TestCase
         $this->post(route('security.two-factor.finish'), ['saved' => '1'])->assertRedirect(route('member.dashboard'));
         $this->get('/member')->assertOk();
 
-        // Not shown again.
+        // Not shown again; the setup address now lists the person's methods.
         $this->get(route('security.two-factor.recovery'))->assertRedirect(route('security.two-factor'));
-        $this->get(route('security.two-factor'))->assertRedirect(route('member.dashboard'));
+        $this->get(route('security.two-factor'))->assertOk()->assertSee('Your sign-in methods')->assertDontSee($codes[0]);
     }
 
     public function test_staff_land_in_nova_and_user_security_opens_afterwards(): void
@@ -245,7 +245,13 @@ class TwoFactorSetupTest extends TestCase
         $member = $this->member();
 
         $this->actingAs($member)->get('/member')->assertOk();
-        $this->get(route('security.two-factor'))->assertRedirect(route('member.dashboard'));
-        $this->post(route('security.two-factor.start'))->assertRedirect(route('member.dashboard'));
+
+        // The setup address lists their methods; the app is on and cannot be set up again.
+        $secret = $member->two_factor_secret;
+
+        $this->freshlySignedIn($member)->get(route('security.two-factor'))->assertOk()->assertSee('Your sign-in methods');
+        $this->post(route('security.two-factor.start'))->assertRedirect(route('security.two-factor'));
+        $this->get(route('security.two-factor.scan'))->assertRedirect(route('security.two-factor'));
+        $this->assertSame($secret, $member->fresh()->two_factor_secret);
     }
 }

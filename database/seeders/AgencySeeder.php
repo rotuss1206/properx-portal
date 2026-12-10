@@ -12,6 +12,7 @@ use App\Enums\Role;
 use App\Models\Agency;
 use App\Models\PartnerCode;
 use App\Models\User;
+use Database\Seeders\Support\DemoGuard;
 use Database\Seeders\Support\DemoPeople;
 use Illuminate\Database\Seeder;
 
@@ -70,6 +71,8 @@ class AgencySeeder extends Seeder
 
     public function run(): void
     {
+        DemoGuard::refuseInProduction(self::class);
+
         $codes = $this->partnerCodes();
 
         foreach (self::AGENCIES as $index => $definition) {

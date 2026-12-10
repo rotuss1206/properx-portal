@@ -47,10 +47,11 @@ class SecurityHeaders
     }
 
     /**
-     * Pages with Stripe's Payment Element (the agency enrollment). Only they may load Stripe.js,
-     * frame Stripe's fields and 3D Secure / bank pages, and let Stripe.js call Stripe's API.
+     * Pages with Stripe's Payment Element (the agency enrollment, and a staff-created agency's
+     * activation by its principal). Only they may load Stripe.js, frame Stripe's fields and
+     * 3D Secure / bank pages, and let Stripe.js call Stripe's API.
      */
-    public const STRIPE_PAGES = ['join.agency'];
+    public const STRIPE_PAGES = ['join.agency', 'member.agency.activate'];
 
     /** Stripe's documented sources for Stripe.js and the Payment Element; nothing else is added. */
     private const STRIPE_SOURCES = [

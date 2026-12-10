@@ -5,6 +5,7 @@ namespace App\Nova;
 use App\Enums\Role;
 use App\Models\User;
 use App\Nova\Concerns\AuthorizesUserResource;
+use App\Nova\Concerns\ManagesAccountAccess;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Nova\Auth\PasswordValidationRules;
@@ -24,9 +25,11 @@ use Laravel\Nova\Http\Requests\NovaRequest;
  */
 class Member extends Resource
 {
-    use AuthorizesUserResource, PasswordValidationRules;
+    use AuthorizesUserResource, ManagesAccountAccess, PasswordValidationRules;
 
     public static $model = User::class;
+
+    public static bool $auditsViews = true;
 
     public static $title = 'name';
 
@@ -95,6 +98,8 @@ class Member extends Resource
                 ->exceptOnForms()
                 ->sortable(),
 
+            $this->signInField(),
+
             Password::make('Password')
                 ->onlyOnForms()
                 ->creationRules($this->passwordRules())
@@ -108,5 +113,10 @@ class Member extends Resource
 
             HasMany::make('Reminder History', 'reminderLogs', ReminderLog::class),
         ];
+    }
+
+    public function actions(NovaRequest $request): array
+    {
+        return $this->accountAccessActions();
     }
 }

@@ -59,9 +59,11 @@ class AuditLog extends Resource
             DateTime::make('Time', 'created_at')->sortable()->filterable(),
 
             // Plain text: the actor may be staff or a member (or deleted).
-            Text::make('User', fn () => $this->resource->user
-                ? "{$this->resource->user->name} <{$this->resource->user->email}>"
-                : '—'),
+            Text::make('User', fn () => match (true) {
+                $this->resource->user !== null => "{$this->resource->user->name} <{$this->resource->user->email}>",
+                $this->resource->actor_id !== null => "Account #{$this->resource->actor_id} (deleted)",
+                default => '—',
+            }),
 
             Select::make('Action')
                 ->options(collect(\App\Models\AuditLog::ACTIONS)
@@ -157,12 +159,22 @@ class AuditLog extends Resource
                 ($details['people_not_created'] ?? 0) > 0 ? $details['people_not_created'].' people not created (email or NPN already in the portal)' : null,
                 isset($details['consents_given_at']) ? 'consents v'.($details['consents_version'] ?? '?').' given at '.implode(', ', $details['consents_given_at']) : null,
             ])),
+            'agency_activation_invited' => 'Activation email sent to the principal',
+            'agency_activated' => implode('; ', array_filter([
+                'Activated by the principal: '.(AgencyTier::tryFrom((string) ($details['tier'] ?? ''))?->label() ?? '—').', '.($details['headcount'] ?? '—').' people',
+                isset($details['amount']) ? 'dues '.Money::format((int) $details['amount']).(($details['surcharge'] ?? 0) > 0 ? ' + surcharge '.Money::format((int) $details['surcharge']) : '') : null,
+                isset($details['payment_method']) ? 'paid by '.Str::headline((string) $details['payment_method']) : null,
+                ($details['people_not_created'] ?? 0) > 0 ? $details['people_not_created'].' people not created (email or NPN already in the portal)' : null,
+                isset($details['consents_given_at']) ? 'consents v'.($details['consents_version'] ?? '?').' given at '.implode(', ', $details['consents_given_at']) : null,
+            ])),
             'agency_invitation_sent' => match ($details['kind'] ?? null) {
                 'resend' => 'New invitation sent by staff'.(($details['revoked'] ?? 0) > 0 ? '; earlier link cancelled' : ''),
                 'reminder' => 'Invitation reminder, day '.($details['day'] ?? '?'),
                 default => 'Invitation sent after the enrollment'.(($details['principal'] ?? false) ? ' (welcome and receipt)' : ''),
             },
             'agency_invitation_password_set' => 'Password set through the invitation link',
+            'member_setup_link_sent' => 'Set-up link sent by staff'.(($details['revoked'] ?? 0) > 0 ? '; earlier link cancelled' : ''),
+            'member_setup_password_set' => 'Password set through the set-up link',
             'agency_invitation_accepted' => 'Profile checked; consents v'.($details['consents_version'] ?? '?').': '.implode(', ', array_map(fn (string $key) => Str::headline($key), $details['consents'] ?? [])),
             'agency_invitation_requested' => 'Asked for a new invitation from a '.($details['state'] ?? '—').' link',
             'license_verification_changed' => 'License verification: '.(LicenseVerification::tryFrom((string) ($details['from'] ?? ''))?->label() ?? '—')

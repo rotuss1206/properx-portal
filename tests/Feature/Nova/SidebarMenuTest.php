@@ -100,7 +100,7 @@ class SidebarMenuTest extends TestCase
                 'Menu' => ['*Dashboard'],
                 'Members' => ['Member Accounts', 'Member Profiles', 'License verification'],
                 'Documents' => ['License Documents', 'Tax Documents', 'Library'],
-                'Agencies' => ['Agencies', 'Partner Codes'],
+                'Agencies' => ['Agencies', 'Partner Codes', 'Partner Logins'],
                 'Logs' => ['Audit Log', 'Reminder Log'],
                 'Administration' => ['Staff'],
             ]],
@@ -108,7 +108,7 @@ class SidebarMenuTest extends TestCase
                 'Menu' => ['*Dashboard'],
                 'Members' => ['Member Accounts', 'Member Profiles', 'License verification'],
                 'Documents' => ['License Documents'],
-                'Agencies' => ['Agencies', 'Partner Codes'],
+                'Agencies' => ['Agencies', 'Partner Codes', 'Partner Logins'],
                 'Logs' => ['Reminder Log'],
             ]],
             'Compliance Specialist' => [Role::ComplianceSpecialist, [

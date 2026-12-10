@@ -13,12 +13,19 @@ use App\Models\ReminderLog;
 use App\Models\TaxDocument;
 use App\Models\User;
 use App\Services\ReferenceData;
+use Database\Seeders\AgencySeeder;
+use Database\Seeders\DemoFilesSeeder;
+use Database\Seeders\DemoLoginSeeder;
 use Database\Seeders\DemoSeeder;
+use Database\Seeders\LibrarySeeder;
+use Database\Seeders\MemberSeeder;
+use Database\Seeders\StaffSeeder;
 use Faker\Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -44,6 +51,7 @@ class DemoSeederTest extends TestCase
         'database/seeders/DemoFilesSeeder.php',
         'database/seeders/Support/DemoPeople.php',
         'database/seeders/Support/DemoFile.php',
+        'database/seeders/Support/DemoGuard.php',
         'app/Services/ReferenceData.php',
     ];
 
@@ -52,6 +60,34 @@ class DemoSeederTest extends TestCase
         parent::setUp();
 
         config(['portal.demo_seed_allowed' => true, 'portal.demo_login_email' => 'kevin@example.com']);
+    }
+
+    /**
+     * Every seeder that creates fictional data; each can also be run alone with --class.
+     *
+     * @return iterable<string, array{class-string}>
+     */
+    public static function demoSeeders(): iterable
+    {
+        foreach ([DemoSeeder::class, StaffSeeder::class, MemberSeeder::class, AgencySeeder::class, LibrarySeeder::class, DemoLoginSeeder::class, DemoFilesSeeder::class] as $class) {
+            yield class_basename($class) => [$class];
+        }
+    }
+
+    #[DataProvider('demoSeeders')]
+    public function test_no_demo_seeder_runs_in_production_even_with_demo_seed_allowed(string $class): void
+    {
+        $this->app['env'] = 'production';
+        $before = $this->counts();
+
+        try {
+            app($class)->run();
+            $this->fail("{$class} ran in production.");
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('never runs in production', $exception->getMessage());
+        }
+
+        $this->assertSame($before, $this->counts());
     }
 
     /**

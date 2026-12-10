@@ -169,3 +169,7 @@
 @media (max-width: 600px) {
     .ppx-nova-header #nova > div:first-child > header { gap: 10px; }
 }
+
+/* The bell and the help button (resources/js/nova/header.js) share Nova's wrapper of the
+   notification center, which is a block: side by side with the header's gap, as in the member area. */
+.ppx-nova-header div:has(> .ppx-header__bell) { display: flex; align-items: center; gap: 14px; }

@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Member;
 
+use App\Notifications\AgencyMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -41,12 +42,11 @@ class MovedToAgency extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return AgencyMail::message('From now on your agency pays for your membership.')
             ->subject('Your ProPerX Alliance membership is now through your agency')
-            ->greeting('Hello,')
+            ->greeting('Your membership is now through your agency.')
             ->line('ProPerX has moved your membership to your agency. From now on your agency pays for it, and you keep your account, documents and settings.')
             ->line('If you paid for an individual membership on properx.org, it is not canceled automatically and nothing is refunded. ProPerX will help you cancel it; questions are welcome.')
-            ->action('Open the member portal', route('member.dashboard'))
-            ->salutation("Regards,\nProPerX Alliance");
+            ->action('Open the member portal', route('member.dashboard'));
     }
 }

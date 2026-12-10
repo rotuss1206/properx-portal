@@ -141,8 +141,9 @@ class RenewalsTest extends TestCase
 
             return $reminder->kind === RenewalReminder::AGENCY && $reminder->days === 14 && $channels === ['database', 'mail']
                 && $mail->subject === 'Your agency’s ProPerX Alliance membership renews in 14 days'
-                && str_contains($body, '| People | 3 |') && str_contains($body, '| Tier | Agency |')
-                && str_contains($body, '| Amount | $477.00 a year |') && str_contains($body, '| Payment method | Visa ending 4242 |')
+                && str_contains($body, '<td class="data-box-label">People</td> <td class="data-box-value">3</td>')
+                && str_contains($body, '<td class="data-box-label">Tier</td> <td class="data-box-value">Agency</td>')
+                && str_contains($body, '<td class="data-box-value">$477.00 a year</td>') && str_contains($body, '<td class="data-box-value">Visa ending 4242</td>')
                 && $mail->actionUrl === route('member.billing');
         });
         Notification::assertSentTo($this->individual, RenewalReminder::class, fn (RenewalReminder $reminder) => $reminder->kind === RenewalReminder::INDIVIDUAL

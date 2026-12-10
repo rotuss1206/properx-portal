@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * Append-only: rows are never updated, so there is no updated_at column.
  */
-#[Fillable(['user_id', 'action', 'resource_type', 'resource_id', 'details', 'ip_address', 'user_agent'])]
+#[Fillable(['user_id', 'actor_id', 'action', 'resource_type', 'resource_id', 'details', 'ip_address', 'user_agent'])]
 class AuditLog extends Model
 {
     /** @use HasFactory<AuditLogFactory> */
@@ -52,6 +52,8 @@ class AuditLog extends Model
         'executive_director_revoked',
         'agency_created',
         'agency_enrolled',
+        'agency_activation_invited',
+        'agency_activated',
         'agency_payment_status_changed',
         'agency_payment_failed',
         'agency_price_changed_in_stripe',
@@ -82,6 +84,28 @@ class AuditLog extends Model
         'partner_code_created',
         'partner_code_updated',
         'partner_code_deleted',
+        'partner_login_created',
+        'partner_opt_in_recorded',
+        'partner_report_downloaded',
+        'partner_logo_changed',
+        'partner_page_sent',
+        'partner_page_linked',
+        'benefit_enrollment_recorded',
+        'member_intake_conflict',
+        'member_intake_linked',
+        'mfa_recovery_codes_regenerated',
+        'notification_settings_updated',
+        'stripe_subscription_mismatch',
+        // Accountability (HIPAA 164.312(b), 164.308(a)(5)(ii)(C)).
+        'record_viewed',
+        'login_failed',
+        'login_locked_out',
+        'mfa_challenge_failed',
+        'account_disabled',
+        'account_enabled',
+        'disabled_account_refused',
+        'member_setup_link_sent',
+        'member_setup_password_set',
     ];
 
     protected function casts(): array
@@ -100,9 +124,12 @@ class AuditLog extends Model
     public static function record(string $action, ?Model $resource = null, ?User $user = null, array $details = []): self
     {
         $request = request();
+        $actor = ($user ?? $request->user() ?? auth()->user())?->getKey();
 
         return static::create([
-            'user_id' => ($user ?? $request->user() ?? auth()->user())?->getKey(),
+            'user_id' => $actor,
+            // Stays when the account is deleted (user_id is set to null then).
+            'actor_id' => $actor,
             'action' => $action,
             'resource_type' => $resource?->getMorphClass(),
             'resource_id' => $resource?->getKey(),
