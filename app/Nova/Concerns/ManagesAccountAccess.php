@@ -5,6 +5,7 @@ namespace App\Nova\Concerns;
 use App\Models\User;
 use App\Nova\Actions\DisableAccount;
 use App\Nova\Actions\EnableAccount;
+use App\Nova\Actions\ResetTwoFactor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Nova\Actions\Action;
@@ -12,8 +13,9 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Nova;
 
 /**
- * "Disable account" / "Enable account" and the "Sign-in" line on the Nova resources of user
- * accounts (Staff, Member, Partner login). Who may: UserPolicy::disable.
+ * "Disable account" / "Enable account" / "Reset two-factor" and the "Sign-in" line on the Nova
+ * resources of user accounts (Staff, Member, Partner login). Who may: UserPolicy::disable and
+ * UserPolicy::resetTwoFactor.
  */
 trait ManagesAccountAccess
 {
@@ -44,9 +46,20 @@ trait ManagesAccountAccess
                 : $target->isDisabled() === $whenDisabled && Gate::forUser($actor)->allows('disable', $target);
         };
 
+        // Executive Directors only, for anyone but themselves (UserPolicy::resetTwoFactor).
+        $mayReset = function (Request $request, ?User $target = null) {
+            $target ??= $this->resource instanceof User && $this->resource->exists ? $this->resource : null;
+            $actor = Nova::user($request);
+
+            return $actor !== null && ($target === null
+                ? $actor->isExecutiveDirector()
+                : Gate::forUser($actor)->allows('resetTwoFactor', $target));
+        };
+
         return [
             DisableAccount::make()->sole()->canSee($allowed(false))->canRun($allowed(false)),
             EnableAccount::make()->sole()->canSee($allowed(true))->canRun($allowed(true)),
+            ResetTwoFactor::make()->sole()->canSee($mayReset)->canRun($mayReset),
         ];
     }
 }

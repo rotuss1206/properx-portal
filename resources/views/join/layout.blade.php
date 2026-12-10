@@ -273,6 +273,8 @@
     <div class="footer">Questions? Contact ProPerX Alliance.</div>
 </div>
 @livewireScripts
+{{-- Input masks for fields marked data-jv2-mask (wizard, invitation and set-up pages): display only. --}}
+<script src="{{ \App\Support\PortalAsset::url('join-masks.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
 <script src="{{ \App\Support\PortalAsset::url('join-csv.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
 @if (\App\Services\Agencies\AgencyCheckout::isConfigured() && request()->routeIs('join.agency'))
     {{-- Stripe.js from Stripe only (its terms; the CSP allows js.stripe.com on this page). --}}

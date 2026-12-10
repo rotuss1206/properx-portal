@@ -26,7 +26,7 @@
             </div>
             <div class="field">
                 <label for="phone">Phone <span class="optional">(optional)</span></label>
-                <input type="tel" id="phone" name="phone" value="{{ old('phone', $profile->phone) }}" autocomplete="tel" {{ $field('phone') }}>
+                <input type="tel" id="phone" name="phone" data-jv2-mask="phone" value="{{ old('phone', $profile->phone) }}" autocomplete="tel" {{ $field('phone') }}>
                 @error('phone')<p class="error" id="phone-error">{{ $message }}</p>@enderror
             </div>
         </fieldset>
@@ -38,7 +38,7 @@
                 <div class="grid grid-2 grid-spaced">
                     <div class="field">
                         <label for="npn">National Producer Number (NPN)</label>
-                        <input type="text" id="npn" name="npn" value="{{ old('npn', $profile->npn) }}" inputmode="numeric" required {{ $field('npn') }}>
+                        <input type="text" id="npn" name="npn" data-jv2-mask="npn" value="{{ old('npn', $profile->npn) }}" inputmode="numeric" required {{ $field('npn') }}>
                         @error('npn')<p class="error" id="npn-error">{{ $message }}</p>@enderror
                     </div>
                     <div class="field">

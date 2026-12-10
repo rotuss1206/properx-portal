@@ -7,9 +7,9 @@
     <x-join.input name="agency.dba" label="DBA (doing business as)" />
     <x-join.select name="agency.agency_type" label="Agency type" :options="$agencyTypes" required />
     <div class="grid grid-2">
-        <x-join.input name="agency.agency_npn" label="Agency NPN" inputmode="numeric" maxlength="10"
+        <x-join.input name="agency.agency_npn" label="Agency NPN" data-jv2-mask="npn" inputmode="numeric" maxlength="10"
             hint="Only if the agency holds an entity license. Numbers only." />
-        <x-join.input name="agency.fein" label="FEIN" inputmode="numeric" maxlength="10" placeholder="12-3456789"
+        <x-join.input name="agency.fein" label="FEIN" data-jv2-mask="fein" inputmode="numeric" maxlength="10" placeholder="12-3456789"
             hint="For invoices and receipts." />
     </div>
 </section>
@@ -28,10 +28,10 @@
 <section class="form-block" aria-labelledby="agency-contact-title">
     <h3 class="section-title" id="agency-contact-title">Contact &amp; billing</h3>
     <div class="grid grid-2">
-        <x-join.input name="agency.phone" type="tel" label="Main phone" required autocomplete="tel" />
-        <x-join.input name="agency.website" type="url" label="Website" autocomplete="url" placeholder="www.example.com" />
+        <x-join.input name="agency.phone" type="tel" data-jv2-mask="phone" label="Main phone" required autocomplete="tel" />
+        <x-join.input name="agency.website" type="url" data-jv2-mask="website" label="Website" autocomplete="url" placeholder="www.example.com" />
     </div>
-    <x-join.input name="agency.billing_email" type="email" label="Billing email" required autocomplete="email"
+    <x-join.input name="agency.billing_email" type="email" data-jv2-mask="email" label="Billing email" required autocomplete="email"
         hint="Invoices and receipts are sent here." />
     <x-join.select name="agency.referral_source" label="How did you hear about us?" :options="$referralSources" />
 </section>

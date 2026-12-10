@@ -9,7 +9,7 @@
 - **Principal's agency pages, same switch.** `/member/agency` (People, Remove dialog, Billing card, Agency
   profile) and Add people ("Confirm and pay" dialog with Stripe's proration lines) inside the member area. Same
   controller data, routes and Stripe calls.
-- **Kevin's PRs 328–351 kept.** Built on current main. The new look also has the "Have these ready" checklist on
+- **Kevin's PRs 328–353 kept.** Built on main at PR 353. The new look also has the "Have these ready" checklist on
   screen 1 and "Activate your agency" for a staff-created agency.
 - **Agency emails, new frame (no switch, live on deploy).** Every agency-side email (receipts, invitations and
   reminders, staff notice, payment, renewal, roster, activation) uses its own frame. It has a navy band with the
@@ -17,8 +17,14 @@
   and an optional postal address. Members' other emails keep today's frame. Subjects are unchanged and carry no
   personal data. The principal is greeted by first name (client-approved). Other people appear only as counts
   ("3 people added").
-- **Tests.** V2 reruns the V1 suites with the switch on (`*V2Test`), and `AgencyMailFrameTest` covers every
-  agency email. 1,336 tests green, Pint clean.
+- **Input masks on every portal form (no switch, live on deploy).** These fields are tidied as they are typed or
+  pasted: phone, ZIP, NPN, FEIN, website and email. It covers the V1 enrollment, "Confirm your details" after an
+  invitation, the member profile, the agency profile, Add people and the partner account. Display only: the server
+  rules are unchanged, and Nova is not touched.
+- **Support phone.** `config/portal.php` `help.phone` and `partner_area.support_phone` are now 888-388-1720, as
+  on properx.org (they had 888-338-1720).
+- **Tests.** V2 reruns the V1 suites with the switch on (`*V2Test`). `AgencyMailFrameTest` covers every agency
+  email, and `FormMasksTest` covers the masks. 1,346 tests green, Pint clean.
 
 ## Migrations
 

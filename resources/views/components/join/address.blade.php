@@ -7,6 +7,6 @@
     <div class="grid grid-3">
         <x-join.input :name="$prefix.'.city'" label="City" required autocomplete="address-level2" maxlength="100" />
         <x-join.select :name="$prefix.'.state'" label="State" :options="$states" required autocomplete="address-level1" />
-        <x-join.input :name="$prefix.'.zip'" label="ZIP code" required autocomplete="postal-code" inputmode="numeric" maxlength="10" />
+        <x-join.input :name="$prefix.'.zip'" label="ZIP code" required data-jv2-mask="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10" />
     </div>
 </fieldset>

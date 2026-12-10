@@ -29,6 +29,22 @@ class LoginPageTest extends TestCase
             ->assertSee('mailto:support@example.com', false);
     }
 
+    public function test_contact_support_gets_the_help_panels_phone_and_email(): void
+    {
+        config(['portal.help' => ['phone' => '888-555-0100', 'email' => 'team@example.com'], 'portal.brand.support_url' => null]);
+
+        $this->get('/nova/login')->assertOk()
+            ->assertSee('888-555-0100', false)
+            ->assertSee('tel:+18885550100', false)
+            ->assertSee('team@example.com', false);
+
+        // The dialog is built by the page's script from that data.
+        $js = file_get_contents(public_path('portal/login-page.js'));
+        $this->assertStringContainsString("element('dialog'", $js);
+        $this->assertStringContainsString('showModal()', $js);
+        $this->assertFileExists(public_path('portal/img/icons.svg'));
+    }
+
     public function test_the_password_reset_pages_load_them_too(): void
     {
         $this->get('/nova/password/reset')->assertOk()->assertSee('portal/login-page.js?v=', false);

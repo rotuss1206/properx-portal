@@ -33,7 +33,7 @@
             </span>
             <span>
                 <label class="ppx-visually-hidden" for="{{ $id('zip') }}">{{ $label }}: ZIP code</label>
-                <input class="ppx-field__input" id="{{ $id('zip') }}" name="{{ $prefix }}[zip]" value="{{ $values['zip'] ?? '' }}" placeholder="ZIP" inputmode="numeric" autocomplete="{{ $prefix === 'legal_address' ? 'postal-code' : 'section-mailing postal-code' }}" {{ $invalid('zip') }}>
+                <input class="ppx-field__input" id="{{ $id('zip') }}" name="{{ $prefix }}[zip]" value="{{ $values['zip'] ?? '' }}" placeholder="ZIP" data-jv2-mask="zip" inputmode="numeric" autocomplete="{{ $prefix === 'legal_address' ? 'postal-code' : 'section-mailing postal-code' }}" {{ $invalid('zip') }}>
             </span>
         </div>
         @if ($hint)

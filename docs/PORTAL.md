@@ -221,7 +221,8 @@ MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partn
 
 Next to the bell, every header (member area, partner area, Nova) has a help button: a small panel with the
 membership team's phone and email (`portal.help`) and, when `PORTAL_SUPPORT_URL` is an `https://` or `mailto:`
-address, a "Contact support" link. The notifications drawer has "Mark all read" and "Clear read": the latter
+address, a "Contact support" link. The sign-in pages show the same in a dialog behind "Need help? Contact support"
+(`public/portal/login-page.js`), for people who cannot get in. The notifications drawer has "Mark all read" and "Clear read": the latter
 deletes the person's read notifications (member area: `POST /member/notifications/clear-read`; Nova: its own
 notifications, one by one) and leaves unread ones.
 
@@ -247,7 +248,7 @@ Added after the HIPAA review of December 2026 (`tests/Feature/Security/AccountSa
   verified TLS or not at all. **Without `MYSQL_ATTR_SSL_CA` the production app does not connect to MySQL.**
 
 Not covered here, by decision or because it is outside the code: a retention schedule, malware scanning of uploads,
-a staff action to reset someone's second factor, and replay protection on the SmartMode webhook.
+and replay protection on the SmartMode webhook.
 
 ## Two-factor methods
 
@@ -277,7 +278,15 @@ Everyone must have at least one method and may have several (`App\Enums\TwoFacto
   People who have only this method see a notice asking them to add a stronger one.
   `TWO_FACTOR_EMAIL_CODES=false` stops offering and accepting them; people who had nothing else set up another
   method at their next sign-in.
-- Audit: `mfa_enrolled` and `mfa_disabled` carry `method` (`passkey`, `app`, `email`) in their details.
+- **Locked out** (no method left and no recovery code): an Executive Director runs **Reset two-factor** on the
+  person's account in Nova (Staff, Members or Partner logins; `App\Nova\Actions\ResetTwoFactor`,
+  `App\Auth\TwoFactorReset`, `UserPolicy::resetTwoFactor`). It removes every method and the recovery codes and signs
+  the person out everywhere; the password stays. They are emailed (`TwoFactorWasReset`), since the request may not
+  have come from them, and set up a method again at their next sign-in. No other role has it, and nobody can run it
+  on their own account. Confirm who is asking before running it: until the person signs in again, their password
+  alone opens the account.
+- Audit: `mfa_enrolled` and `mfa_disabled` carry `method` (`passkey`, `app`, `email`) in their details; `mfa_reset`
+  carries the `methods` removed and the number of `passkeys`.
 
 Tests: `tests/Feature/Security/TwoFactorSetupTest.php`, `TwoFactorMethodsTest.php` (the latter registers and uses
 a real passkey with a software authenticator, `tests/Concerns/FakesPasskeys.php`).
@@ -388,7 +397,7 @@ Production values are App Service settings and Key Vault references (root `READM
 | `AGENCY_SURCHARGE_EXEMPT_STATES` | Optional, comma-separated two-letter states (e.g. `CT,MA`): agencies whose legal address is there pay no credit card surcharge. Empty by default |
 | `INDIVIDUAL_MEMBERSHIP_URL` | Individual application on the marketing site ("Just me" on `/join/agency`) |
 | `AGENCY_HANDOFF_ENABLED` | "My agency" on properx.org/apply: `POST /api/intake/agency-start` (signed with `WP_INTAKE_SECRET`) opens a new, prefilled agency enrollment on its step 2 through a one-time link (30 minutes). Needs `AGENCY_ENROLLMENT_ENABLED`; off (404) while unset |
-| `PORTAL_SUPPORT_URL` | "Contact support" on the sign-in page (`https://` or `mailto:`); a notice is shown without it |
+| `PORTAL_SUPPORT_URL` | A support address (`https://` or `mailto:`), added as "Contact support" to the help panel and to the sign-in page's support dialog; without it both show the phone and email only |
 | `PORTAL_BILLING_PATH` | Nova path of the future Billing page; the member sidebar hides "Billing" until it is set |
 | `MEMBER_AREA_ENABLED` | `true` opens the new member area at `/member` and sends members there from Nova (User Security and sign-out stay in Nova). The profile with contact, business, license, security and notification sections is at `/member/profile`; license documents (list, upload, withdrawing a pending one) are at `/member/license-documents`; the certificate (options, live preview, PDF download) is at `/member/certificate`; the compliance library (categories, search, details, preview) is at `/member/library`; tax documents are on the dashboard's Documents tab; billing (plan, payment method, invoices from Stripe, "Manage payment method" through Stripe's Customer Portal) is at `/member/billing`; the agency principal's agency (summary, people, invitations, agency details) is at `/member/agency`. Off by default; members then use Nova |
 | `PARTNER_AREA_ENABLED` | `true` opens the partner area at `/partner` for partner logins ("Partner area" above). Off (404) by default; staff's view of a partner's results in Nova works either way |

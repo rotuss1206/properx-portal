@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('partner.css') }}">
     {{-- Not deferred: apply the remembered sidebar state before the first paint. --}}
     <script src="{{ \App\Support\PortalAsset::url('member.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
+    {{-- Input masks for fields marked data-jv2-mask: display only. --}}
+    <script src="{{ \App\Support\PortalAsset::url('join-masks.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('partner.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
 </head>
 <body class="ppx-member ppx-partner">

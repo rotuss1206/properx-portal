@@ -74,7 +74,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
 
             // Branded sign-in page (public/portal, loaded by the vendor/nova/partials/meta view).
             Nova::provideToScript(['loginPage' => [
-                'supportUrl' => config('portal.brand.support_url') ?: null,
+                // "Contact support" opens a dialog with the header's help panel: phone, email and,
+                // when PORTAL_SUPPORT_URL is set, the support link.
+                'help' => PortalHeader::help(),
                 // "Sign in with a passkey" (public/portal/passkey.js, routes/security.php).
                 'passkey' => ['options' => route('security.passkey.options'), 'login' => route('security.passkey.login')],
                 'otherWaysUrl' => $this->otherWaysUrl($event->request),

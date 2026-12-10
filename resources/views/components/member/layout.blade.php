@@ -27,6 +27,8 @@
     <script src="{{ \App\Support\PortalAsset::url('member.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('notify.js') }}" data-context="{{ $notifyOpen ? 'member-dashboard' : 'member' }}" data-default="{{ $notifyOpen ? 'open' : 'closed' }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('search.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
+    {{-- Input masks for fields marked data-jv2-mask (phone, ZIP, NPN, FEIN, website, email): display only. --}}
+    <script src="{{ \App\Support\PortalAsset::url('join-masks.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('chips.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     @livewireStyles
 </head>

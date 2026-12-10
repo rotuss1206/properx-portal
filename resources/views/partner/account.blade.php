@@ -23,9 +23,9 @@
                 @csrf
                 @method('PATCH')
                 <x-ppx.form-row name="contact_name" label="Contact person" bag="details" :value="old('contact_name', $partner->contact_name)" autocomplete="name" />
-                <x-ppx.form-row name="contact_email" label="Contact email" type="email" bag="details" :value="old('contact_email', $partner->contact_email)" autocomplete="email" hint="Where ProPerX reaches you about the partnership. It does not change anyone’s sign-in." />
-                <x-ppx.form-row name="contact_phone" label="Phone" type="tel" bag="details" :value="old('contact_phone', $partner->contact_phone)" autocomplete="tel" hint="10-digit US number, e.g. (512) 555-0142." />
-                <x-ppx.form-row name="website" label="Website" type="url" bag="details" :value="old('website', $partner->website)" autocomplete="url" hint="Starting with https://" />
+                <x-ppx.form-row name="contact_email" label="Contact email" mask="email" type="email" bag="details" :value="old('contact_email', $partner->contact_email)" autocomplete="email" hint="Where ProPerX reaches you about the partnership. It does not change anyone’s sign-in." />
+                <x-ppx.form-row name="contact_phone" label="Phone" mask="phone" type="tel" bag="details" :value="old('contact_phone', $partner->contact_phone)" autocomplete="tel" hint="10-digit US number, e.g. (512) 555-0142." />
+                <x-ppx.form-row name="website" label="Website" mask="website" type="url" bag="details" :value="old('website', $partner->website)" autocomplete="url" hint="Starting with https://" />
                 <div class="ppx-form__actions">
                     <x-ppx.button type="submit" variant="primary">Save</x-ppx.button>
                 </div>

@@ -1,6 +1,8 @@
 /*
- * Input masks of the agency enrollment in the new look (/join/agency, AGENCY_WIZARD_V2): fields marked
- * data-jv2-mask are tidied as they are typed or pasted, before Livewire reads them.
+ * Input masks of the portal's forms: fields marked data-jv2-mask are tidied as they are typed or pasted,
+ * before Livewire or the form reads them. Loaded once by each layout: the agency enrollment (join/layout,
+ * join/layout-v2; also the invitation and set-up pages), the member area (x-member.layout: profile, agency
+ * profile, Add people) and the partner area (x-partner.layout). Not Nova. x-ppx.form-row takes mask="…".
  *
  *   phone    (512) 555-0142; a pasted +1, dots, dashes or brackets are reformatted
  *   zip      5 digits

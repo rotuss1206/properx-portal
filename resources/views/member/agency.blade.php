@@ -209,7 +209,7 @@
                     <x-ppx.form-row name="legal_name" label="Legal agency name" :value="old('legal_name', $agency->legal_name)" autocomplete="organization" required :autofocus="! $errors->any() || $errors->has('legal_name')" />
                     <x-ppx.form-row name="dba" label="DBA" :value="old('dba', $agency->dba)" hint="Doing business as, if different." />
                     <x-ppx.form-row name="agency_type" label="Agency type" type="select" :options="$agencyTypes" :value="old('agency_type', $agency->agency_type?->value)" required />
-                    <x-ppx.form-row name="agency_npn" label="Agency NPN" :value="old('agency_npn', $agency->agency_npn)" inputmode="numeric" hint="Only if the agency holds an entity license." />
+                    <x-ppx.form-row name="agency_npn" label="Agency NPN" mask="npn" :value="old('agency_npn', $agency->agency_npn)" inputmode="numeric" hint="Only if the agency holds an entity license." />
                     <x-ppx.form-static label="FEIN">
                         {{ $agency->fein ?: '—' }}
                         <p class="ppx-field__hint">{{ $feinHint }}.</p>
@@ -230,9 +230,9 @@
                     </div>
                     @include('member.agency-address', ['prefix' => 'mailing_address', 'values' => $mailing, 'label' => 'Mailing address (if different)', 'stored' => $mailingAddress === null && ! $agency->mailing_same_as_legal ? $agency->mailing_address : null, 'hint' => null, 'optional' => true])
 
-                    <x-ppx.form-row name="phone" label="Main phone" type="tel" :value="old('phone', $agency->phone)" autocomplete="tel" hint="10-digit US number, e.g. (512) 555-0142." required />
-                    <x-ppx.form-row name="website" label="Website" :value="old('website', $agency->website)" autocomplete="url" hint="e.g. www.youragency.com" />
-                    <x-ppx.form-row name="billing_email" label="Billing email" type="email" :value="old('billing_email', $agency->billing_email)" autocomplete="email" hint="Invoices and receipts go here; Stripe is updated too." required />
+                    <x-ppx.form-row name="phone" label="Main phone" mask="phone" type="tel" :value="old('phone', $agency->phone)" autocomplete="tel" hint="10-digit US number, e.g. (512) 555-0142." required />
+                    <x-ppx.form-row name="website" label="Website" mask="website" :value="old('website', $agency->website)" autocomplete="url" hint="e.g. www.youragency.com" />
+                    <x-ppx.form-row name="billing_email" label="Billing email" mask="email" type="email" :value="old('billing_email', $agency->billing_email)" autocomplete="email" hint="Invoices and receipts go here; Stripe is updated too." required />
 
                     <div class="ppx-form__actions">
                         <x-ppx.button type="submit" variant="primary">Save details</x-ppx.button>

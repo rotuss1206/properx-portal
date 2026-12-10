@@ -183,13 +183,13 @@
         <x-join.input name="people.entry.first_name" wire:keydown.enter.prevent="savePerson" label="First name" required autocomplete="off" maxlength="100" />
         <x-join.input name="people.entry.last_name" wire:keydown.enter.prevent="savePerson" label="Last name" required autocomplete="off" maxlength="100" />
     </div>
-    <x-join.input name="people.entry.email" wire:keydown.enter.prevent="savePerson" type="email" label="Email" required autocomplete="off"
+    <x-join.input name="people.entry.email" wire:keydown.enter.prevent="savePerson" type="email" data-jv2-mask="email" label="Email" required autocomplete="off"
         hint="Their invitation goes here. Everyone needs their own email." />
 
     @if ($isProducer)
         <div class="grid grid-2">
             <x-join.select name="people.entry.license_state" label="Resident license state" :options="$states" required />
-            <x-join.input name="people.entry.npn" wire:keydown.enter.prevent="savePerson" label="Individual NPN" inputmode="numeric" maxlength="10" autocomplete="off"
+            <x-join.input name="people.entry.npn" wire:keydown.enter.prevent="savePerson" label="Individual NPN" data-jv2-mask="npn" inputmode="numeric" maxlength="10" autocomplete="off"
                 hint="7 to 10 digits, if they have it." />
         </div>
         <x-join.license prefix="people.entry" upload="licenseUpload" :file-name="$people->entry['license_file_name']" :types="$people->entry['license_types']" />

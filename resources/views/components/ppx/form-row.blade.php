@@ -1,4 +1,4 @@
-@props(['name', 'label', 'type' => 'text', 'value' => null, 'options' => null, 'hint' => null, 'autofocus' => false, 'autocomplete' => null, 'required' => false, 'inputmode' => null, 'bag' => 'default'])
+@props(['name', 'label', 'type' => 'text', 'value' => null, 'options' => null, 'hint' => null, 'autofocus' => false, 'autocomplete' => null, 'required' => false, 'inputmode' => null, 'bag' => 'default', 'mask' => null])
 {{--
     One editable row of a profile section (public/portal/components.css): the label where a
     read-only row has its label, the control where it has its value. Errors come from the session
@@ -15,6 +15,8 @@
         'name' => $name,
         'autocomplete' => $autocomplete,
         'inputmode' => $inputmode,
+        // public/portal/join-masks.js: phone, zip, npn, fein, website, email (display only).
+        'data-jv2-mask' => $mask,
     ]);
     $flags = ($required ? ' required aria-required=true' : '').($autofocus ? ' autofocus' : '').($error ? ' aria-invalid=true' : '').($described ? ' aria-describedby="'.$described.'"' : '');
 @endphp

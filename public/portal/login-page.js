@@ -227,19 +227,130 @@
         ])
     }
 
-    // Placeholder until PORTAL_SUPPORT_URL is set: the link only shows a notice.
+    // "Contact support" opens a dialog with what the Help button says once signed in (the
+    // header's help panel): the membership team's phone and email and, when PORTAL_SUPPORT_URL
+    // is set, the support link. Data: App\Support\PortalHeader::help().
+    //
+    // A native <dialog>, built once outside Vue and kept across the guest pages: showModal()
+    // brings the focus trap, Escape, the backdrop and the return of focus to the link.
+    var supportDialog = null
+
+    function element(tag, attributes, children) {
+        var node = document.createElement(tag)
+
+        Object.keys(attributes || {}).forEach(function (name) { node.setAttribute(name, attributes[name]) })
+        ;(children || []).forEach(function (child) {
+            node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child)
+        })
+
+        return node
+    }
+
+    // An icon of the portal's sprite (public/portal/img/icons.svg), as the header draws them.
+    function spriteIcon(name) {
+        var namespace = 'http://www.w3.org/2000/svg'
+        var svg = document.createElementNS(namespace, 'svg')
+        var use = document.createElementNS(namespace, 'use')
+        var attributes = {
+            class: 'ppx-login__support-icon',
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': '2',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'aria-hidden': 'true',
+            focusable: 'false',
+        }
+
+        Object.keys(attributes).forEach(function (name) { svg.setAttribute(name, attributes[name]) })
+        use.setAttribute('href', assetUrl('img/icons.svg') + '#' + name)
+        svg.appendChild(use)
+
+        return svg
+    }
+
+    function supportEntry(href, iconName, label, text, external) {
+        var attributes = { class: 'ppx-login__support-item', href: href }
+
+        if (external) {
+            attributes.target = '_blank'
+            attributes.rel = 'noopener noreferrer'
+        }
+
+        return element('a', attributes, [
+            spriteIcon(iconName),
+            element('span', { class: 'ppx-login__support-label' }, [label]),
+            ' ',
+            element('span', { class: 'ppx-login__support-value' }, [text]),
+        ])
+    }
+
+    function buildSupportDialog() {
+        var help = settings.help || {}
+        var close = element('button', { type: 'button', class: 'ppx-login__support-close', 'aria-label': 'Close' }, ['×'])
+        var done = element('button', { type: 'button', class: 'ppx-login__sso ppx-login__support-done' }, ['Close'])
+        var entries = []
+
+        if (help.phone) {
+            entries.push(supportEntry(help.phoneUrl, 'phone', 'Call', help.phone))
+        }
+
+        if (help.email) {
+            entries.push(supportEntry('mailto:' + help.email, 'mail', 'Email', help.email))
+        }
+
+        if (help.url) {
+            entries.push(supportEntry(help.url, 'help', 'Online', 'Contact support', /^https:/i.test(help.url)))
+        }
+
+        var dialog = element('dialog', { class: 'ppx-login__support', 'aria-labelledby': 'ppx-support-title', 'aria-describedby': 'ppx-support-text' }, [
+            close,
+            element('h2', { id: 'ppx-support-title', class: 'ppx-login__support-title' }, ['Need help?']),
+            element('p', { id: 'ppx-support-text', class: 'ppx-login__support-text' }, [
+                'The ProPerX membership team is glad to help with signing in, your password or two-factor authentication.',
+            ]),
+            element('div', { class: 'ppx-login__support-list' }, entries),
+            done,
+        ])
+
+        close.addEventListener('click', function () { dialog.close() })
+        done.addEventListener('click', function () { dialog.close() })
+        // A click on the backdrop lands on the dialog element itself, not on its content.
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) {
+                dialog.close()
+            }
+        })
+
+        document.body.appendChild(dialog)
+
+        return dialog
+    }
+
+    function openSupport() {
+        supportDialog = supportDialog && supportDialog.isConnected ? supportDialog : buildSupportDialog()
+
+        if (typeof supportDialog.showModal !== 'function') {
+            // A browser without <dialog>: the same information, as a notice.
+            notice('Call ' + settings.help.phone + ' or email ' + settings.help.email + '.')
+
+            return
+        }
+
+        if (!supportDialog.open) {
+            supportDialog.showModal()
+        }
+    }
+
     function helpLine() {
         return h('p', { class: 'ppx-login__help' }, [
             'Need help? ',
-            h('a', {
-                href: settings.supportUrl || '#',
-                class: 'ppx-login__link ppx-login__link--plain',
-                onClick: function (event) {
-                    if (!settings.supportUrl) {
-                        event.preventDefault()
-                        notice('Please contact the ProPerX Alliance membership team.')
-                    }
-                },
+            h('button', {
+                type: 'button',
+                class: 'ppx-login__link ppx-login__link--plain ppx-login__link--button',
+                'aria-haspopup': 'dialog',
+                onClick: openSupport,
             }, 'Contact support'),
         ])
     }

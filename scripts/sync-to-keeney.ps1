@@ -300,6 +300,9 @@ foreach ($path in $targetFiles) {
 
 foreach ($path in $targetFiles) {
     if (Test-Binary $path) { continue }
+    # Platform files ($PlatformPaths, $PlatformPatterns) are never written by this script: their contents
+    # belong to the platform's owners, so their wording and line endings are not checked here.
+    if (Test-Platform $path) { continue }
     $file = ConvertTo-WindowsPath $Target $path
     $bytes = [System.IO.File]::ReadAllBytes($file)
 

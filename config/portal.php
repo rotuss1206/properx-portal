@@ -43,8 +43,8 @@ return [
         'tagline' => 'Member Portal',
         'navy' => '#1e3a5f',
         'button' => '#21579d',
-        // "Contact support" on the sign-in page (https:// or mailto:); without it the page
-        // names the membership team instead of linking.
+        // A support address (https:// or mailto:): a "Contact support" entry in the help panel
+        // and in the sign-in page's support dialog, next to the phone and email of 'help' below.
         'support_url' => env('PORTAL_SUPPORT_URL'),
         // Footer of the agency emails (resources/views/vendor/mail/html/agency.blade.php): the phone, and the
         // postal address when set (the line is left out while it is empty).
@@ -77,10 +77,10 @@ return [
     |
     */
 
-    // The header's help panel in the member area, the partner area and Nova: who to call or
-    // write. brand.support_url (PORTAL_SUPPORT_URL) adds a "Contact support" link.
+    // The header's help panel in the member area, the partner area and Nova, and the dialog
+    // behind "Contact support" on the sign-in page: who to call or write. brand.support_url (PORTAL_SUPPORT_URL) adds a "Contact support" link.
     'help' => [
-        'phone' => '888-338-1720',
+        'phone' => '888-388-1720',
         'email' => 'info@properx.org',
     ],
 
@@ -118,7 +118,7 @@ return [
         ],
 
         'support_email' => 'info@properx.org',
-        'support_phone' => '888-338-1720',
+        'support_phone' => '888-388-1720',
 
         // Partner logos: PNG or JPG by content, never SVG (it can carry scripts).
         'logo' => [

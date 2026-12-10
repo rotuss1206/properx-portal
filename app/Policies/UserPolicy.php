@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Auth\TwoFactorReset;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -104,6 +105,16 @@ class UserPolicy
     public function disable(User $user, User $target): bool
     {
         return ! $user->is($target) && ! $target->isExecutiveDirector() && $this->update($user, $target);
+    }
+
+    /**
+     * "Reset two-factor" (App\Auth\TwoFactorReset), for someone locked out: Executive Directors
+     * only, for any account with something to reset but their own (their own methods are on
+     * their sign-in methods page).
+     */
+    public function resetTwoFactor(User $user, User $target): bool
+    {
+        return $user->isExecutiveDirector() && ! $user->is($target) && TwoFactorReset::applies($target);
     }
 
     /**

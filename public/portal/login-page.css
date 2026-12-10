@@ -366,6 +366,86 @@
 
 .ppx-login__back { margin: 24px 0 0; font-size: 13px; text-align: center; }
 
+/* "Contact support" is a button (it opens the dialog below) that reads as the link it was. */
+.ppx-login__link--button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* The support dialog: who to call or write, as in the header's help panel once signed in. */
+.ppx-login__support {
+    width: min(400px, calc(100vw - 32px));
+    padding: 28px 28px 24px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--ppx-surface);
+    color: var(--ppx-ink-deep);
+    font-family: var(--ppx-body);
+    box-shadow: 0 24px 60px rgba(15, 30, 55, 0.28);
+}
+
+.ppx-login__support::backdrop { background: rgba(15, 30, 55, 0.55); }
+
+.ppx-login__support-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ppx-muted);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ppx-login__support-close:hover { background: var(--ppx-hover); color: var(--ppx-ink); }
+
+.ppx-login__support-title {
+    margin: 0 32px 6px 0;
+    color: var(--ppx-ink);
+    font-family: var(--ppx-heading);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.ppx-login__support-text { margin: 0 0 18px; color: var(--ppx-muted); font-size: 14px; line-height: 1.5; }
+
+.ppx-login__support-list { display: grid; gap: 10px; margin-bottom: 20px; }
+
+.ppx-login__support-item {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--ppx-border);
+    border-radius: var(--ppx-radius-input);
+    color: var(--ppx-ink-deep);
+    text-decoration: none;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.ppx-login__support-item:hover { border-color: var(--ppx-border-hover); background: var(--ppx-hover); }
+
+.ppx-login__support-icon { grid-row: span 2; width: 22px; height: 22px; color: var(--ppx-blue); }
+
+.ppx-login__support-label { color: var(--ppx-muted); font-size: 12px; line-height: 1.3; }
+
+.ppx-login__support-value { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+
+.ppx-login__support-close:focus-visible,
+.ppx-login__support-item:focus-visible {
+    outline: 2px solid var(--ppx-blue-focus);
+    outline-offset: 2px;
+}
+
 .ppx-login__reveal:focus-visible,
 .ppx-login__submit:focus-visible,
 .ppx-login__link:focus-visible {

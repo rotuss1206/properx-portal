@@ -33,6 +33,7 @@ class AuditLog extends Model
         'mfa_enrolled',
         'mfa_recovery_codes_saved',
         'mfa_disabled',
+        'mfa_reset',
         'profile_updated',
         'document_uploaded',
         'document_downloaded',

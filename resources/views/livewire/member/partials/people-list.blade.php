@@ -96,7 +96,7 @@
             <div class="ppx-form__row">
                 <label class="ppx-form__label" for="people-entry-{{ $name }}">{{ $label }}</label>
                 <div class="ppx-form__control">
-                    <input class="ppx-field__input" id="people-entry-{{ $name }}" type="{{ $name === 'email' ? 'email' : 'text' }}" wire:model="people.entry.{{ $name }}" wire:keydown.enter.prevent="savePerson" autocomplete="off" @if ($field($name)) aria-invalid="true" @endif>
+                    <input class="ppx-field__input" id="people-entry-{{ $name }}" type="{{ $name === 'email' ? 'email' : 'text' }}" @if ($name === 'email') data-jv2-mask="email" @endif wire:model="people.entry.{{ $name }}" wire:keydown.enter.prevent="savePerson" autocomplete="off" @if ($field($name)) aria-invalid="true" @endif>
                     @if ($field($name))<p class="ppx-field__error">{{ $field($name) }}</p>@endif
                 </div>
             </div>
@@ -105,7 +105,7 @@
             <div class="ppx-form__row">
                 <label class="ppx-form__label" for="people-entry-npn">Individual NPN</label>
                 <div class="ppx-form__control">
-                    <input class="ppx-field__input" id="people-entry-npn" inputmode="numeric" maxlength="10" wire:model="people.entry.npn" wire:keydown.enter.prevent="savePerson" autocomplete="off" @if ($field('npn')) aria-invalid="true" @endif>
+                    <input class="ppx-field__input" id="people-entry-npn" data-jv2-mask="npn" inputmode="numeric" maxlength="10" wire:model="people.entry.npn" wire:keydown.enter.prevent="savePerson" autocomplete="off" @if ($field('npn')) aria-invalid="true" @endif>
                     @if ($field('npn'))<p class="ppx-field__error">{{ $field('npn') }}</p>@else<p class="ppx-field__hint">Optional: 7 to 10 digits, if they have it.</p>@endif
                 </div>
             </div>

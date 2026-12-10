@@ -117,11 +117,11 @@ class NotificationPanelTest extends TestCase
 
     public function test_the_header_has_a_help_panel_with_the_teams_phone_and_email(): void
     {
-        config(['portal.help' => ['phone' => '888-338-1720', 'email' => 'help@example.test'], 'portal.brand.support_url' => null]);
+        config(['portal.help' => ['phone' => '888-388-1720', 'email' => 'help@example.test'], 'portal.brand.support_url' => null]);
 
         $this->actingAs($this->member())->get('/member')->assertOk()
             ->assertSee('aria-controls="ppx-help-menu"', false)
-            ->assertSee('href="tel:+18883381720"', false)
+            ->assertSee('href="tel:+18883881720"', false)
             ->assertSee('href="mailto:help@example.test"', false)
             ->assertDontSee('Contact support');
 

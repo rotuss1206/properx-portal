@@ -16,7 +16,7 @@
                 {{ $email }}
                 <p class="ppx-field__hint">This is your sign-in. To change it, contact ProPerX.</p>
             </x-ppx.form-static>
-            <x-ppx.form-row name="phone" label="Phone" type="tel" :value="old('phone', $member->phone)" autocomplete="tel" hint="10-digit US number, e.g. (512) 555-0142." :autofocus="$focus === 'phone'" />
+            <x-ppx.form-row name="phone" label="Phone" mask="phone" type="tel" :value="old('phone', $member->phone)" autocomplete="tel" hint="10-digit US number, e.g. (512) 555-0142." :autofocus="$focus === 'phone'" />
             <x-ppx.form-row name="address" label="Mailing address" type="textarea" :value="old('address', $member->address)" autocomplete="street-address" :autofocus="$focus === 'address'" />
             @include('member.profile.form-actions', ['section' => 'contact'])
         </form>
