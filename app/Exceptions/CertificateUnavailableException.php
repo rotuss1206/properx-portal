@@ -20,6 +20,14 @@ class CertificateUnavailableException extends RuntimeException
             : 'A certificate cannot be issued: the license has expired.');
     }
 
+    /**
+     * No copy of the license on file and staff have not verified the license (LicenseCopyNotice).
+     */
+    public static function licenseCopyMissing(): self
+    {
+        return new self('A certificate cannot be issued until a copy of the license is on file. Upload it under License documents.');
+    }
+
     public static function membershipInactive(bool $canRenew = true): self
     {
         $exception = new self($canRenew

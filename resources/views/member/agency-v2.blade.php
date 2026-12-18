@@ -55,7 +55,7 @@
                 <x-join-v2.notice type="danger" role="alert">{{ session('agency_error') }}</x-join-v2.notice>
             @endif
             @if ($summary['minimum_applies'])
-                <x-join-v2.notice role="status">Your agency is billed for at least {{ config('agency.minimum_headcount') }} members. Adding your W2 employees or another producer up to that number costs nothing extra.</x-join-v2.notice>
+                <x-join-v2.notice role="status">Your agency is billed for at least {{ config('agency.minimum_headcount') }} members. Adding {{ \App\Enums\PersonType::employeesEnabled() ? 'your W2 employees or another producer' : 'another licensed producer' }} up to that number costs nothing extra.</x-join-v2.notice>
             @endif
 
             {{-- People (Figma 12:2) --}}
@@ -118,6 +118,9 @@
                                     <td class="pav2-cell-status">
                                         <span class="pav2-m-label">License status</span>
                                         <x-join-v2.badge :type="$licenseTone">@if ($licenseMark)<span aria-hidden="true">{{ $licenseMark }}</span>@endif{{ $person['license'] ?? 'Not applicable' }}</x-join-v2.badge>
+                                        @if ($person['copy_needed'])
+                                            <span class="pav2-reason">License copy needed</span>
+                                        @endif
                                         @if ($person['reason'])
                                             <span class="pav2-reason">{{ $person['reason'] }}</span>
                                         @endif

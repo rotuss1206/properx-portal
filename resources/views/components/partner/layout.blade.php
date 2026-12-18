@@ -7,7 +7,7 @@
     the menu only leads back to the partner code in Nova.
 --}}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"@if (\App\Support\PortalLook::v2()) class="{{ \App\Support\PortalLook::HTML_CLASS }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('components.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('member.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('partner.css') }}">
+    @include('partials.type-v2')
     {{-- Not deferred: apply the remembered sidebar state before the first paint. --}}
     <script src="{{ \App\Support\PortalAsset::url('member.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     {{-- Input masks for fields marked data-jv2-mask: display only. --}}

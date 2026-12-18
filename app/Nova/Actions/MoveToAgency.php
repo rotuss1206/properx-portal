@@ -54,9 +54,9 @@ class MoveToAgency extends Action
                 ->help('Active agencies with a Stripe subscription.'),
 
             Select::make('Person type', 'person_type')
-                ->options(collect(PersonType::cases())->mapWithKeys(fn (PersonType $type) => [$type->value => $type->label()])->all())
-                ->rules('required', 'in:'.implode(',', array_column(PersonType::cases(), 'value')))
-                ->help('A licensed producer needs an NPN of 7 to 10 digits and a resident state on the profile.'),
+                ->options(PersonType::options())
+                ->rules('required', 'in:'.implode(',', array_keys(PersonType::options())))
+                ->help('A licensed producer needs an NPN of 7 to 10 digits and a resident state on the profile.'.(PersonType::employeesEnabled() ? '' : ' Only licensed producers can join an agency for now.')),
 
             Select::make('Reason')
                 ->options(AgencyRosterChanges::MOVE_REASONS)
@@ -139,6 +139,10 @@ class MoveToAgency extends Action
 
         if ($profile === null || $agency === null || $type === null) {
             return Action::danger('Choose the agency and the person type.');
+        }
+
+        if (! in_array($type, PersonType::offered(), true)) {
+            return Action::danger('Only licensed producers can be added to an agency at this time.');
         }
 
         if (! is_numeric($total) || ! is_numeric($date)) {

@@ -38,7 +38,7 @@
     @endif
     <input id="{{ $id }}-license_file" type="file" wire:model="{{ $upload }}" accept="{{ \App\Services\Documents\DocumentVault::acceptedExtensions() }}"
         aria-describedby="{{ $id }}-license_file-hint" @if ($errors->has($prefix.'.license_file')) aria-invalid="true" @endif>
-    <p class="hint" id="{{ $id }}-license_file-hint">PDF, JPG or PNG, up to 10 MB. {{ $fileName !== '' ? 'Choose another file to replace it.' : 'ProPerX checks it before the license is verified.' }}</p>
+    <p class="hint" id="{{ $id }}-license_file-hint">PDF, JPG or PNG, up to 10 MB. {{ $fileName !== '' ? 'Choose another file to replace it.' : ($copyRequired ? 'ProPerX checks it before the license is verified.' : 'ProPerX checks it before the license is verified. It can also be uploaded after signing in to the member portal.') }}</p>
     <p class="hint" wire:loading wire:target="{{ $upload }}">Uploading…</p>
     <x-join.error :name="$prefix.'.license_file'" />
 </div>

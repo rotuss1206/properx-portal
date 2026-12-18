@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddressSuggestionsController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\Join\ContinueEnrollmentController;
@@ -55,6 +56,11 @@ Route::livewire('/join/agency', Wizard::class)
 Route::get('/join/agency/people-template.csv', PeopleTemplateController::class)
     ->middleware('throttle:agency-registration')
     ->name('join.agency.people-template');
+
+// Address suggestions for the enrollment's legal address (404 without AZURE_MAPS_KEY).
+Route::post('/join/agency/addresses', AddressSuggestionsController::class)
+    ->middleware('throttle:address-suggestions')
+    ->name('join.agency.addresses');
 
 // The one-time link from properx.org/apply ("My agency"): opens the prefilled draft on screen 2.
 Route::get('/join/agency/start/{token}', StartEnrollmentController::class)

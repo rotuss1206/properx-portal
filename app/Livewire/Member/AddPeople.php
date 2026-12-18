@@ -227,6 +227,8 @@ class AddPeople extends Component
         // The new look (AGENCY_WIZARD_V2): the same list and steps, the review as a dialog.
         return view(AgencyController::v2() ? 'livewire.member.add-people-v2' : 'livewire.member.add-people', [
             'personTypes' => collect(PersonType::cases())->mapWithKeys(fn (PersonType $type) => [$type->value => $type->label()])->all(),
+            // The add form's choices: licensed producers only while agency employees are off.
+            'typeChoices' => PersonType::options(),
             'states' => UsStates::ALL,
             'agency' => $this->agency(),
         ]);

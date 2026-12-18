@@ -118,6 +118,8 @@
         .btn[disabled] { opacity: .6; cursor: wait; }
         .placeholder { padding: 20px; border: 2px dashed var(--line); border-radius: 10px; color: #374151; }
         .btn.is-blocked { cursor: not-allowed; }
+        .connection { position: sticky; bottom: 12px; z-index: 10; margin: 16px 0 0; padding: 12px 16px; border: 2px solid var(--error); border-radius: 8px;
+                      background: #fff; color: var(--error); font-weight: 600; }
         .link { padding: 0; border: 0; background: none; font: inherit; color: var(--navy-600); text-decoration: underline; cursor: pointer; }
         .notice-info { background: #eff6ff; color: #1e3a8a; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin: 0 0 16px; }
         .notice-ok.tier-notice { font-size: 14px; padding: 10px 12px; margin: 0 0 16px; }
@@ -270,12 +272,16 @@
 
     {{ $slot }}
 
+    {{-- A request that did not get through (join-connection.js). --}}
+    <p class="connection" id="join-connection" role="alert" hidden></p>
+
     <div class="footer">Questions? Contact ProPerX Alliance.</div>
 </div>
 @livewireScripts
 {{-- Input masks for fields marked data-jv2-mask (wizard, invitation and set-up pages): display only. --}}
 <script src="{{ \App\Support\PortalAsset::url('join-masks.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
 <script src="{{ \App\Support\PortalAsset::url('join-csv.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
+<script src="{{ \App\Support\PortalAsset::url('join-connection.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
 @if (\App\Services\Agencies\AgencyCheckout::isConfigured() && request()->routeIs('join.agency'))
     {{-- Stripe.js from Stripe only (its terms; the CSP allows js.stripe.com on this page). --}}
     <script src="https://js.stripe.com/v3/" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>

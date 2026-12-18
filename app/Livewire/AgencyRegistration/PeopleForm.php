@@ -25,7 +25,7 @@ use Illuminate\Validation\Rule;
  * Licensed producers (the client's rules): license number, resident state, license types (with
  * "Other" and its words) and a copy of the license (LicenseCopy: required in the form, and before
  * payment for rows from a spreadsheet); the NPN is optional, 7 to 10 digits when given. Agency
- * employees (W2): name and contact details only.
+ * employees (W2): name and contact details only, and only while PersonType::offered() includes them.
  */
 class PeopleForm extends StepForm
 {
@@ -37,6 +37,9 @@ class PeopleForm extends StepForm
         'type' => '', 'first_name' => '', 'last_name' => '', 'email' => '', 'npn' => '', 'license_state' => '',
         'license_number' => '', 'license_types' => [], 'license_type_other' => '', 'license_file' => '', 'license_file_name' => '',
     ];
+
+    /** Shown for an agency employee while only licensed producers can be added (PersonType::offered()). */
+    public const ONLY_PRODUCERS = 'Only licensed producers can be added at this time.';
 
     /** Fields a licensed producer has and an agency employee does not. */
     public const LICENSE_FIELDS = ['npn', 'license_state', 'license_number', 'license_types', 'license_type_other', 'license_file', 'license_file_name'];
@@ -72,6 +75,16 @@ class PeopleForm extends StepForm
     public function principalOnly(): bool
     {
         return $this->rows === [];
+    }
+
+    /**
+     * An empty add form: a licensed producer while that is the only choice.
+     *
+     * @return array<string, mixed>
+     */
+    public static function blankRow(): array
+    {
+        return self::tidy(self::ROW);
     }
 
     public function entryIsEmpty(): bool
@@ -145,6 +158,11 @@ class PeopleForm extends StepForm
             $row['license_type_other'] = '';
         }
 
+        // Licensed producers are the only choice while agency employees are off: no chooser to answer.
+        if ($row['type'] === '' && ! PersonType::employeesEnabled()) {
+            $row['type'] = PersonType::LicensedProducer->value;
+        }
+
         if ($row['type'] === PersonType::AgencyEmployee->value) {
             foreach (self::LICENSE_FIELDS as $field) {
                 $row[$field] = self::ROW[$field];
@@ -184,8 +202,8 @@ class PeopleForm extends StepForm
 
         foreach (['rows.*', 'entry'] as $prefix) {
             $messages += [
-                "{$prefix}.type.required" => 'Choose licensed producer or agency employee.',
-                "{$prefix}.type.enum" => 'Choose licensed producer or agency employee.',
+                "{$prefix}.type.required" => PersonType::employeesEnabled() ? 'Choose licensed producer or agency employee.' : self::ONLY_PRODUCERS,
+                "{$prefix}.type.enum" => PersonType::employeesEnabled() ? 'Choose licensed producer or agency employee.' : self::ONLY_PRODUCERS,
                 "{$prefix}.npn.regex" => MemberProfile::AGENCY_NPN_MESSAGE,
                 "{$prefix}.license_state.required" => 'Choose the resident license state.',
                 "{$prefix}.license_state.in" => 'Choose the resident license state.',
@@ -266,7 +284,11 @@ class PeopleForm extends StepForm
         $registered = $prefix === 'rows.*' ? $this->registeredEmails() : [];
 
         return [
-            "{$prefix}.type" => ['required', Rule::enum(PersonType::class)],
+            "{$prefix}.type" => ['required', Rule::enum(PersonType::class), function (string $attribute, mixed $value, Closure $fail) {
+                if (! in_array(PersonType::tryFrom((string) $value), PersonType::offered(), true)) {
+                    $fail(self::ONLY_PRODUCERS);
+                }
+            }],
             "{$prefix}.first_name" => ['required', 'string', 'max:100'],
             "{$prefix}.last_name" => ['required', 'string', 'max:100'],
             "{$prefix}.email" => ['required', 'email', 'max:255', function (string $attribute, mixed $value, Closure $fail) use ($ownIndex, $principal, $registered) {

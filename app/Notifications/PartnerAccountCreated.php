@@ -45,7 +45,7 @@ class PartnerAccountCreated extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Your ProPerX Alliance partner account')
             ->greeting('Hello,')
-            ->line('A partner account has been created for you'.($partner ? " for {$partner}" : '').' in the ProPerX Alliance portal. There you see which of your agents opted in and joined, and find your share kit.')
+            ->line('A partner account has been created for you'.($partner ? " for {$partner}" : '').' in the ProPerX Alliance portal. There you see how many of your agents '.(config('portal.partner_area.opt_ins') ? 'opted in and joined' : 'joined').', and find your share kit.')
             ->line('Choose your password to sign in. You will then set up two-factor authentication.')
             ->action('Set your password', $url)
             ->line("The link works once and expires in {$minutes} minutes. After that, use \"Forgot your password?\" on the sign-in page.")

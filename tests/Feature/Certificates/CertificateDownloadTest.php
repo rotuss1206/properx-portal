@@ -19,6 +19,7 @@ class CertificateDownloadTest extends TestCase
         parent::setUp();
 
         $this->seedRoles();
+        $this->licenseCopyOnFile = true;
         Storage::fake(config('portal.certificates.disk'));
     }
 

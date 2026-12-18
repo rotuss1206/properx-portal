@@ -3,18 +3,19 @@
  * are the member area's (tokens.css, components.css, member.css).
  */
 
-/* Four cards: the partner, opted in, joined, group health. */
+/* Four cards: the partner, opted in, joined, group health. Three while opt-ins are not shown. */
 .ppx-stats--partner { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ppx-stats--partner-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .ppx-partner .ppx-stat__eyebrow { margin-right: 44px; }
 
-.ppx-partner__summary { margin: 0; padding: 0 22px 12px; color: var(--ppx-muted); font-size: 13px; }
+.ppx-partner__summary { margin: 0; padding: 0 22px 12px; color: var(--ppx-muted); font-size: var(--ppx-text-small); }
 
 .ppx-partner__table td:first-child { color: var(--ppx-ink); font-weight: 500; }
 
-.ppx-partner__footnote { margin: 0; color: var(--ppx-muted); font-size: 13px; }
+.ppx-partner__footnote { margin: 0; color: var(--ppx-muted); font-size: var(--ppx-text-small); }
 
-.ppx-partner__note { margin: 0; padding: 4px 22px 16px; color: var(--ppx-muted); font-size: 13px; }
+.ppx-partner__note { margin: 0; padding: 4px 22px 16px; color: var(--ppx-muted); font-size: var(--ppx-text-small); }
 
 .ppx-partner__note--flush { padding: 12px 0 4px; }
 
@@ -26,7 +27,7 @@
 
 .ppx-partner__qr-image { width: 160px; height: 160px; border: 1px solid var(--ppx-line); border-radius: var(--ppx-radius); background: #fff; }
 
-.ppx-partner__qr-text { flex: 1 1 280px; min-width: 0; color: var(--ppx-text); font-size: 14px; }
+.ppx-partner__qr-text { flex: 1 1 280px; min-width: 0; color: var(--ppx-text); font-size: var(--ppx-text-body); }
 
 .ppx-partner__qr-text p { margin: 0 0 12px; }
 
@@ -36,11 +37,11 @@
 
 .ppx-partner__message .ppx-partner__note { padding: 0 0 12px; }
 
-.ppx-partner__subject { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; color: var(--ppx-ink); font-size: 14px; }
+.ppx-partner__subject { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; color: var(--ppx-ink); font-size: var(--ppx-text-body); }
 
-.ppx-partner__subject-label { color: var(--ppx-muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.ppx-partner__subject-label { color: var(--ppx-muted); font-family: var(--ppx-font-eyebrow); font-size: var(--ppx-text-eyebrow); letter-spacing: var(--ppx-tracking-eyebrow); text-transform: uppercase; }
 
-.ppx-partner__text { width: 100%; min-height: 0; font-family: var(--ppx-body); font-size: 14px; line-height: 1.5; resize: vertical; }
+.ppx-partner__text { width: 100%; min-height: 0; font-family: var(--ppx-font-text); font-size: var(--ppx-text-input, var(--ppx-text-body)); line-height: 1.5; resize: vertical; }
 
 /* Account */
 
@@ -55,7 +56,8 @@
 }
 
 @media (max-width: 767px) {
-    .ppx-stats--partner { grid-template-columns: minmax(0, 1fr); }
+    .ppx-stats--partner,
+    .ppx-stats--partner-3 { grid-template-columns: minmax(0, 1fr); }
 
     .ppx-partner__summary,
     .ppx-partner__note { padding-left: 16px; padding-right: 16px; }

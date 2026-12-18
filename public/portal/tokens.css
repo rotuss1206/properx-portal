@@ -77,6 +77,59 @@
     --ppx-header-height: 62px;
     --ppx-content-max: 1440px;
 
+    /* Type roles of the member area, the partner area and the 2FA set-up pages (sidebar.css and header.css
+       use them in Nova too, with these same values). public/portal/type-v2.css gives them the new look's values
+       under html.ppx-type-v2 (AGENCY_WIZARD_V2); --ppx-heading and --ppx-body above stay as they are. */
+    --ppx-font-display: var(--ppx-heading);    /* page, header and card titles, stat values */
+    --ppx-font-ui: var(--ppx-heading);         /* buttons and small titles */
+    --ppx-font-text: var(--ppx-body);          /* text, labels, tables */
+    --ppx-font-eyebrow: var(--ppx-body);       /* uppercase eyebrows and menu section labels */
+    --ppx-weight-display: 600;
+    --ppx-weight-label: 400;                   /* the label column of read-only forms */
+    --ppx-weight-nav: 400;
+    --ppx-weight-nav-label: 600;
+    --ppx-text-page: 23px;                     /* page heading (greeting) */
+    --ppx-text-page-sm: 20px;
+    --ppx-text-banner: 23px;                   /* name in the profile banner, plan on Billing */
+    --ppx-text-banner-sm: 20px;
+    --ppx-text-header-title: 19px;
+    --ppx-text-header-title-sm: 18px;
+    --ppx-text-setup-title: 21px;
+    --ppx-text-setup-title-sm: 19px;
+    --ppx-text-title: 15px;                    /* card and panel titles */
+    --ppx-text-stat: 20px;
+    --ppx-text-stat-hero: 25px;
+    --ppx-text-subtitle-lg: 16px;              /* small titles */
+    --ppx-text-subtitle-md: 15px;
+    --ppx-text-subtitle: 14px;
+    --ppx-text-button: 14px;
+    --ppx-text-button-sm: 13px;
+    --ppx-text-body: 14px;
+    --ppx-text-nav: 14px;
+    --ppx-text-tab: 13.5px;
+    --ppx-text-user: 13.5px;
+    --ppx-text-small: 13px;
+    --ppx-text-label: 13px;
+    --ppx-text-cell: 13px;                     /* document and billing tables */
+    --ppx-text-note: 12.5px;
+    --ppx-text-caption: 12px;                  /* hints, dates, details */
+    --ppx-text-news-title: 14.5px;             /* News from ProPerX on the dashboard */
+    --ppx-text-news: 13.5px;
+    --ppx-text-fine: 11.5px;
+    --ppx-text-badge: 11px;
+    --ppx-text-eyebrow: 11px;
+    --ppx-text-th: 10px;
+    /* --ppx-text-input is left unset: fields keep their own size until type-v2.css sets one. */
+    --ppx-lh-body: 21px;
+    --ppx-lh-small: 20px;
+    --ppx-lh-caption: 18px;
+    --ppx-lh-badge: 18px;
+    --ppx-lh-nav: 1.3;
+    --ppx-lh-header-title: 1.3;
+    --ppx-tracking-eyebrow: 0.06em;
+    --ppx-tracking-th: 0.08em;
+    --ppx-case-th: uppercase;
+
     /* Radii */
     --ppx-radius-sm: 6px;
     --ppx-radius: 10px;

@@ -30,6 +30,7 @@ class CertificatePageTest extends TestCase
         parent::setUp();
 
         $this->seedRoles();
+        $this->licenseCopyOnFile = true;
         config(['portal.member_area.enabled' => true]);
         Storage::fake(config('portal.certificates.disk'));
     }

@@ -11,7 +11,11 @@
     $people = $this->people;
     $editing = isset($people->rows[$people->editing]);
     $producer = PersonType::LicensedProducer->value;
-    $isProducer = ($people->entry['type'] ?? '') === $producer;
+    // Licensed producers only while agency employees are off: the chooser is hidden then, unless the
+    // person in the form is an employee (an earlier draft), who must be changed or removed.
+    $entryType = \App\Livewire\AgencyRegistration\PeopleForm::tidy($people->entry)['type'];
+    $showTypes = count($typeChoices) > 1 || ! isset($typeChoices[$entryType]);
+    $isProducer = $entryType === $producer;
     $fields = ['type' => 'Person type', 'first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'npn' => 'NPN', 'license_state' => 'State', 'license_number' => 'License number', 'license_types' => 'License type', 'license_type_other' => 'Other license type', 'license_file' => 'License copy'];
     $copyRequired = \App\Support\LicenseCopy::required();
     $reviewing = $stage === 'review' && $review !== [];
@@ -20,7 +24,7 @@
     <p class="sr-only" role="status">{{ $peopleStatus }}</p>
 
     <div class="pav2-add-page" @if ($reviewing) inert @endif>
-        <p class="jv2-lead">Add licensed producers and agency employees. You pay for the rest of the current year only; from the next renewal everyone is billed together.</p>
+        <p class="jv2-lead">Add licensed producers{{ \App\Enums\PersonType::employeesEnabled() ? ' and agency employees' : '' }}. You pay for the rest of the current year only; from the next renewal everyone is billed together.</p>
 
         @if ($message && ! $reviewing)
             <x-join-v2.notice type="danger" id="add-people-message" role="alert" tabindex="-1">{{ $message }}</x-join-v2.notice>
@@ -34,7 +38,7 @@
             </div>
 
             @if ($people->rows === [])
-                <p class="pav2-empty">Nobody on the list yet. Add each licensed producer and agency employee below, or upload a spreadsheet. Everyone gets an email invitation once the payment goes through.</p>
+                <p class="pav2-empty">Nobody on the list yet. Add each licensed producer{{ \App\Enums\PersonType::employeesEnabled() ? ' and agency employee' : '' }} below, or upload a spreadsheet. Everyone gets an email invitation once the payment goes through.</p>
             @else
                 <ol class="pav2-add-list">
                     @foreach ($people->rows as $index => $row)
@@ -107,15 +111,17 @@
             <h3 class="sr-only" id="person-form-title" tabindex="-1">{{ $editing ? 'Edit person' : 'Add a person' }}</h3>
             <div class="pav2-form">
                 <x-join-v2.error name="people.entry" />
+                @if ($showTypes)
                 <fieldset class="jv2-fieldset jv2-field" @if ($errors->has('people.entry.type')) aria-describedby="people-entry-type-error" @endif>
                     <legend class="jv2-label">Person type</legend>
                     <div class="jv2-pills">
-                        @foreach ($personTypes as $value => $label)
+                        @foreach ($typeChoices as $value => $label)
                             <x-join-v2.pill :label="$label" name="people-entry-type" wire:model.live="people.entry.type" :value="$value" />
                         @endforeach
                     </div>
                     <x-join-v2.error name="people.entry.type" />
                 </fieldset>
+                @endif
 
                 <div class="jv2-grid jv2-grid-3">
                     <x-join-v2.input name="people.entry.first_name" wire:keydown.enter.prevent="savePerson" label="First name" required autocomplete="off" maxlength="100" />
@@ -182,7 +188,7 @@
                         @if ($added === 1)
                             You're adding <strong>{{ $names->first() }}</strong> ({{ $review['producers'] === 1 ? 'licensed producer' : 'agency employee' }}). We'll email them an invitation once you confirm.
                         @else
-                            You're adding <strong>{{ $added }} people</strong> ({{ $review['producers'] }} {{ $review['producers'] === 1 ? 'licensed producer' : 'licensed producers' }}, {{ $review['employees'] }} {{ $review['employees'] === 1 ? 'agency employee' : 'agency employees' }}): {{ $names->take(3)->implode(', ') }}{{ $added > 3 ? ' and '.($added - 3).' more' : '' }}. We'll email each of them an invitation once you confirm.
+                            You're adding <strong>{{ $added }} people</strong> ({{ $review['producers'] }} {{ $review['producers'] === 1 ? 'licensed producer' : 'licensed producers' }}@if ($review['employees'] > 0 || \App\Enums\PersonType::employeesEnabled()), {{ $review['employees'] }} {{ $review['employees'] === 1 ? 'agency employee' : 'agency employees' }}@endif): {{ $names->take(3)->implode(', ') }}{{ $added > 3 ? ' and '.($added - 3).' more' : '' }}. We'll email each of them an invitation once you confirm.
                         @endif
                         Your agency goes from {{ $review['before'] }} to {{ $review['after'] }} people.
                         @if (($review['seats_after'] ?? 0) === ($review['seats_before'] ?? -1))

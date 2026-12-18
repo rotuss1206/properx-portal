@@ -35,7 +35,7 @@
             <div class="ppx-add__review" id="activate-review" tabindex="-1">
                 <p>
                     {{ $quote->headcount }} people join, you included
-                    ({{ $kinds['producers'] + 1 }} {{ $kinds['producers'] + 1 === 1 ? 'producer' : 'producers' }}, {{ $kinds['employees'] }} {{ $kinds['employees'] === 1 ? 'employee' : 'employees' }}).
+                    ({{ $kinds['producers'] + 1 }} {{ $kinds['producers'] + 1 === 1 ? 'producer' : 'producers' }}@if ($kinds['employees'] > 0 || \App\Enums\PersonType::employeesEnabled()), {{ $kinds['employees'] }} {{ $kinds['employees'] === 1 ? 'employee' : 'employees' }}@endif).
                 </p>
                 <dl class="ppx-docs__facts ppx-add__sum">
                     <div class="ppx-docs__fact"><dt>Membership</dt><dd>{{ $quote->summary() }}</dd></div>

@@ -8,6 +8,7 @@ use App\Models\PartnerCode;
 use App\Partner\PartnerMenu;
 use App\Partner\PartnerPdf;
 use App\Partner\PartnerResults;
+use App\Support\HealthEnrollment;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -50,6 +51,8 @@ class DashboardController extends Controller
             'currentMonth' => PartnerResults::label($results->currentMonth),
             'months' => array_map(fn (array $month) => $month + ['report_url' => $reportUrl($month['key'])], array_values($results->months)),
             'healthEnrollment' => (bool) config('portal.partner_area.health_enrollment'),
+            'healthStatus' => HealthEnrollment::forPartners(),
+            'optIns' => (bool) config('portal.partner_area.opt_ins'),
         ];
     }
 

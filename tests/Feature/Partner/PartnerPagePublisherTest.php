@@ -234,6 +234,65 @@ class PartnerPagePublisherTest extends TestCase
         }
     }
 
+    public function test_a_403_says_whether_the_host_or_wordpress_refused(): void
+    {
+        config(['portal.partner_area.site_api.signing_secret' => str_repeat('x', 40)]);
+
+        Http::fake(['*' => Http::response('<html><title>Access Denied</title></html>', 403, ['Content-Type' => 'text/html'])]);
+        $this->assertStringContainsString('before WordPress saw it', $this->send()['message']);
+
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response(['code' => 'rest_cannot_update', 'message' => 'x', 'data' => ['status' => 403]], 403)]);
+        $message = $this->send()['message'];
+        $this->assertStringContainsString('403, rest_cannot_update', $message);
+        $this->assertStringContainsString('Partner Staff', $message);
+    }
+
+    public function test_refused_drafts_say_whether_the_signature_reached_the_plugin(): void
+    {
+        config(['portal.partner_area.site_api.signing_secret' => str_repeat('x', 40)]);
+
+        $refused = Http::response(['code' => 'rest_invalid_param', 'message' => 'x', 'data' => ['status' => 400, 'params' => ['status' => 'Status is forbidden.']]], 400);
+        $probe = fn (string $code) => Http::response(['code' => $code, 'message' => 'x', 'data' => ['status' => 401]], 401);
+
+        $cases = [
+            'ppx_signature_route' => 'Update ProPerX Partner Pages there to 1.5.2 or later',
+            'rest_not_logged_in' => 'signature did not reach the plugin',
+            'ppx_signature_invalid' => 'PARTNER_SITE_SIGNING_SECRET differs',
+            'something_else' => 'did not run as a user who may edit partners',
+        ];
+
+        foreach ($cases as $code => $expected) {
+            Http::swap(new Factory);
+            Http::preventStrayRequests();
+            Http::fake([self::API.'users/me*' => $probe($code), '*' => $refused]);
+
+            $this->assertStringContainsString($expected, $this->send()['message'], $code);
+            // The question to the plugin is signed like every other request.
+            Http::assertSent(fn (Request $request) => str_contains($request->url(), 'users/me') && $request->hasHeader('X-PPX-Signature'));
+        }
+
+        // The site does not answer the question: still a plain message.
+        Http::swap(new Factory);
+        Http::fake(fn (Request $request) => str_contains($request->url(), 'users/me') ? throw new ConnectionException('timeout') : $refused);
+        $this->assertStringContainsString('(400, status)', $this->send()['message']);
+
+        // With an application password nothing more is asked.
+        config(['portal.partner_area.site_api.signing_secret' => null]);
+        Http::swap(new Factory);
+        Http::preventStrayRequests();
+        Http::fake([self::API.'properx_partner*' => $refused]);
+        $this->assertStringContainsString('The host may remove the Authorization header', $this->send()['message']);
+    }
+
+    public function test_a_400_says_what_wordpress_refused(): void
+    {
+        config(['portal.partner_area.site_api.signing_secret' => str_repeat('x', 40)]);
+
+        Http::fake(['*' => Http::response(['code' => 'rest_invalid_param', 'message' => 'x', 'data' => ['status' => 400, 'params' => ['meta' => 'x', 'title' => 'y']]], 400)]);
+        $this->assertStringContainsString('(400, rest_invalid_param: meta, title)', $this->send()['message']);
+    }
+
     public function test_refusals_and_an_unreachable_site_are_said_plainly(): void
     {
         Http::fake(['*' => Http::response('', 401)]);

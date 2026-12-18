@@ -95,8 +95,13 @@ return [
         'rate' => 149,
         'public_rates' => [169, 199],
 
+        // The "Opted in" counts on the dashboard, the monthly report and the partner code in Nova. Off
+        // until SmartMode CRM, where opt-ins are kept, reports them (smartmode.secret): until then the
+        // count would read 0 for every partner. Opt-ins that do arrive are recorded either way.
+        'opt_ins' => (bool) env('PARTNER_OPT_INS_ENABLED', false),
+
         // Group health enrollments reported by my-benefits.net (POST /api/intake/benefit-enrollment,
-        // see intake.benefits_secret). Off: the dashboard says "Not open yet" instead of a count.
+        // see intake.benefits_secret). Off: the dashboard says when open enrollment ends instead of a count.
         'health_enrollment' => (bool) env('PARTNER_HEALTH_ENROLLMENT_ENABLED', false),
         // Who enrolled in health coverage is PHI, and the roster names the partner's members: below
         // this number the partner sees only "Fewer than N" (App\Partner\PartnerResults::enrolledLabel).
@@ -154,17 +159,23 @@ return [
 
         // Benefits tab (dashboard): one card per benefit, in this order; no card left hides the
         // tab. 'icon' is a symbol of public/portal/img/icons.svg; 'hidden' => true leaves a card
-        // out (kept here to bring it back); 'enroll_url' adds "Enroll" and 'plan_url' "Choose a
-        // Plan" (links to the enrollment site in a new tab, each hidden while empty); 'url'
-        // (optional) adds a "Learn more" link. Every card says "Available" (enrollment is not
-        // recorded, see benefit_statuses).
+        // out (kept here to bring it back); 'enroll_url' adds "Enroll" and 'plan_url' "View plan
+        // options" (information only: enrolling is "Enroll"; links open in a new tab, each hidden while empty); 'url'
+        // (optional) adds a "Learn more" link; 'note' (optional) says who the enrollment form is
+        // for. Dental and vision share one form of their own (without health); with health they
+        // are added on the health form. The plan options page on properx.org covers health, dental
+        // and vision, so the three share it until one gets an address of its own. Every card says "Available" (enrollment is not
+        // recorded, see benefit_statuses). The Overview tab lists the same cards' titles.
         'benefits' => [
             ['title' => 'Group health insurance', 'description' => 'Nationwide PPO group health plan — effective January 1, 2027.', 'icon' => 'benefit-health', 'url' => null,
-                'enroll_url' => env('BENEFITS_HEALTH_ENROLL_URL') ?: 'https://my-benefits.net/2027-group-health-coverage-enrollment-form/', 'plan_url' => env('BENEFITS_HEALTH_PLAN_URL') ?: null],
+                'enroll_url' => env('BENEFITS_HEALTH_ENROLL_URL') ?: 'https://my-benefits.net/2027-group-health-coverage-enrollment-form/', 'plan_url' => env('BENEFITS_HEALTH_PLAN_URL') ?: 'https://properx.org/benefits/2027-health-plan-options/',
+                'note' => 'Dental and vision can be added on this form.'],
             ['title' => 'Group dental', 'description' => 'Annual coverage from $2,000 to $5,000 at group rates.', 'icon' => 'benefit-dental', 'url' => null,
-                'enroll_url' => env('BENEFITS_HEALTH_ENROLL_URL') ?: 'https://my-benefits.net/2027-group-health-coverage-enrollment-form/', 'plan_url' => env('BENEFITS_DENTAL_PLAN_URL') ?: null],
+                'enroll_url' => env('BENEFITS_DENTAL_VISION_ENROLL_URL') ?: 'https://my-benefits.net/properx-alliance-dental-vision-only-enrollment/', 'plan_url' => env('BENEFITS_DENTAL_PLAN_URL') ?: 'https://properx.org/benefits/2027-health-plan-options/',
+                'note' => 'This form is for dental and vision without health coverage. To add them to health coverage, use the group health form.'],
             ['title' => 'Group vision', 'description' => 'Comprehensive vision benefit at negotiated group rates.', 'icon' => 'benefit-vision', 'url' => null,
-                'enroll_url' => env('BENEFITS_HEALTH_ENROLL_URL') ?: 'https://my-benefits.net/2027-group-health-coverage-enrollment-form/', 'plan_url' => env('BENEFITS_VISION_PLAN_URL') ?: null],
+                'enroll_url' => env('BENEFITS_DENTAL_VISION_ENROLL_URL') ?: 'https://my-benefits.net/properx-alliance-dental-vision-only-enrollment/', 'plan_url' => env('BENEFITS_VISION_PLAN_URL') ?: 'https://properx.org/benefits/2027-health-plan-options/',
+                'note' => 'This form is for dental and vision without health coverage. To add them to health coverage, use the group health form.'],
             ['title' => 'Group pet insurance', 'description' => 'Save up to 40% on pet insurance for your whole family. Provided by PetPartners.', 'icon' => 'benefit-pet', 'url' => null,
                 'enroll_url' => env('BENEFITS_PET_ENROLL_URL') ?: 'https://my-benefits.net/pet-insurance-enrollment-form/', 'plan_url' => env('BENEFITS_PET_PLAN_URL') ?: null],
             // Not offered yet (client, Nov 2026): remove 'hidden' to show them again.
@@ -371,6 +382,8 @@ return [
         // Per IP: page loads, and Livewire round trips (every "Continue", "Back", blurred field).
         'page_requests_per_minute' => 30,
         'livewire_requests_per_minute' => 120,
+        // Address suggestions while typing, per IP.
+        'address_requests_per_minute' => 60,
 
         // "My agency" on properx.org/apply (POST /api/intake/agency-start, signed like the intake with
         // WP_INTAKE_SECRET): a new draft prefilled from the site's short block and a one-time link that
@@ -397,6 +410,12 @@ return [
     // Staff's "Send set-up link" to individual members who have never signed in.
     'member_setup' => [
         'link_days' => 14,
+        // Reminders to individual members who never signed in or have no two-factor method
+        // (app:send-setup-reminders), three at most. Off until switched on: the first run also
+        // reaches everyone who joined long ago.
+        'reminders_enabled' => (bool) env('MEMBER_SETUP_REMINDERS_ENABLED', false),
+        'reminder_after_days' => 3,
+        'reminder_every_days' => 7,
     ],
 
     'invitations' => [

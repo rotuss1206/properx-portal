@@ -155,4 +155,36 @@ class TwoFactorResetTest extends TestCase
         $this->assertSame(0, AuditLog::where('action', 'mfa_reset')->count());
         Notification::assertNothingSent();
     }
+
+    public function test_several_accounts_are_reset_together_and_the_others_skipped(): void
+    {
+        $director = $this->staff(Role::ExecutiveDirector);
+        $members = [$this->member(), $this->member()];
+        $without = $this->member(withTwoFactor: false);
+
+        $this->actingAs($director)
+            ->postJson('/nova-api/members/action?action=reset-two-factor', ['resources' => [$members[0]->id, $members[1]->id, $without->id]])
+            ->assertOk()
+            ->assertJson(['message' => 'Two-factor authentication is reset for 2 accounts. 1 skipped (nothing to reset, or your own account).']);
+
+        foreach ($members as $member) {
+            $this->assertFalse($member->fresh()->hasConfirmedTwoFactor());
+            Notification::assertSentToTimes($member, TwoFactorWasReset::class, 1);
+        }
+
+        Notification::assertNotSentTo($without, TwoFactorWasReset::class);
+        $this->assertSame(2, AuditLog::where('action', 'mfa_reset')->count());
+    }
+
+    public function test_select_all_matching_resets_nobody(): void
+    {
+        $member = $this->member();
+        $this->actingAs($this->staff(Role::ExecutiveDirector));
+
+        $offered = $this->getJson('/nova-api/members/actions?display=index&resources=all')->assertOk()->json('actions.*.uriKey');
+        $this->assertNotContains('reset-two-factor', $offered);
+
+        $this->postJson('/nova-api/members/action?action=reset-two-factor', ['resources' => 'all']);
+        $this->untouched($member);
+    }
 }

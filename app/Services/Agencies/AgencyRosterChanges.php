@@ -310,7 +310,8 @@ class AgencyRosterChanges
         return match (true) {
             $person->agency_id !== null => 'Only individual members can be moved into an agency.',
             $person->user === null || ! $person->user->isMember() => 'Only member accounts can be moved into an agency.',
-            $type === PersonType::LicensedProducer && filled($person->npn) && preg_match(MemberProfile::AGENCY_NPN_PATTERN, (string) $person->npn) !== 1 => 'A licensed producer in an agency with an NPN needs one of 7 to 10 digits. Correct the NPN on the profile first, or move them as an agency employee.',
+            ! in_array($type, PersonType::offered(), true) => 'Only licensed producers can be added to an agency at this time.',
+            $type === PersonType::LicensedProducer && filled($person->npn) && preg_match(MemberProfile::AGENCY_NPN_PATTERN, (string) $person->npn) !== 1 => 'A licensed producer in an agency with an NPN needs one of 7 to 10 digits. Correct the NPN on the profile first'.(PersonType::employeesEnabled() ? ', or move them as an agency employee.' : '.'),
             $type === PersonType::LicensedProducer && blank($person->license_state) => 'A licensed producer in an agency needs a resident state. Add it on the profile first.',
             ($until = RejoinRule::blockedUntil($person)) !== null => 'This member canceled their individual membership on '.$person->membership_canceled_at->toFormattedDateString().' and may join again on '.$until->toFormattedDateString().' (24-month rule). If ProPerX approves, lift the wait first (action "Lift rejoin wait").',
             default => null,

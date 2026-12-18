@@ -146,6 +146,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config('portal.registration.handoff.requests_per_minute'))->by('agency-handoff|'.$request->ip());
         });
 
+        RateLimiter::for('address-suggestions', function (Request $request) {
+            return Limit::perMinute(config('portal.registration.address_requests_per_minute'))->by('address|'.$request->ip());
+        });
+
         RateLimiter::for('livewire', function (Request $request) {
             return Limit::perMinute(config('portal.registration.livewire_requests_per_minute'))->by($request->ip());
         });

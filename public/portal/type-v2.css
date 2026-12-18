@@ -1,0 +1,73 @@
+/*
+ * The new look's type for the member area, the partner area, the 2FA set-up pages and the certificate check
+ * (AGENCY_WIZARD_V2; Figma "Properx-Membership", Agency dashboard 12:2). Only the type roles of tokens.css change,
+ * and only under html.ppx-type-v2, which the layouts set with the switch on (App\Support\PortalLook,
+ * partials/type-v2): with the switch off this file is not loaded and nothing changes. Nova, the emails and the
+ * certificate sheet have their own fonts and never take these values. Fonts: fonts-v2.css.
+ *
+ * Sections: roles, small screens, layout guards (what the larger type would otherwise push out of place).
+ */
+
+/* Roles: Montserrat for titles, Geist for everything else, Geist Mono for eyebrows and menu section labels. */
+html.ppx-type-v2 {
+    --ppx-font-display: 'Montserrat', 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --ppx-font-ui: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ppx-font-text: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ppx-font-eyebrow: 'Geist Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    --ppx-weight-display: 700;
+    --ppx-weight-label: 600;
+    --ppx-weight-nav: 600;
+    --ppx-weight-nav-label: 400;
+
+    --ppx-text-page: 26px;
+    --ppx-text-page-sm: 22px;
+    --ppx-text-banner: 24px;
+    --ppx-text-banner-sm: 20px;
+    --ppx-text-header-title: 15px;
+    --ppx-text-header-title-sm: 15px;
+    --ppx-text-setup-title: 26px;
+    --ppx-text-setup-title-sm: 22px;
+    --ppx-text-title: 20px;
+    --ppx-text-stat: 20px;
+    --ppx-text-stat-hero: 22px;
+    --ppx-text-subtitle-lg: 18px;
+    --ppx-text-subtitle-md: 16px;
+    --ppx-text-subtitle: 16px;
+    --ppx-text-button: 15px;
+    --ppx-text-button-sm: 14px;
+    --ppx-text-body: 15px;
+    --ppx-text-nav: 15px;
+    --ppx-text-tab: 15px;
+    --ppx-text-user: 14px;
+    --ppx-text-small: 14px;
+    --ppx-text-label: 15px;
+    --ppx-text-cell: 15px;
+    --ppx-text-note: 14px;
+    --ppx-text-caption: 13px;
+    --ppx-text-news-title: 16px;
+    --ppx-text-news: 15px;
+    --ppx-text-fine: 13px;
+    --ppx-text-badge: 13px;
+    --ppx-text-eyebrow: 12px;
+    --ppx-text-th: 13px;
+    --ppx-text-input: 15px;
+
+    --ppx-lh-body: 22.5px;
+    --ppx-lh-small: 21px;
+    --ppx-lh-caption: 19.5px;
+    --ppx-lh-badge: 19.5px;
+    --ppx-lh-nav: 1.5;
+    --ppx-lh-header-title: 1.5;
+    --ppx-tracking-eyebrow: 0.7px;
+    --ppx-tracking-th: 0;
+    --ppx-case-th: none;
+}
+
+/* Small screens: fields at 16px, so phones do not zoom in when one takes the focus. */
+@media (max-width: 640px) {
+    html.ppx-type-v2 { --ppx-text-input: 16px; }
+}
+
+/* Layout guards: the documents list keeps room for its columns (Document, Type, Status, Uploaded) before the details
+   panel moves under it; at 560px the larger type squeezed the file names into a few letters per line (1280px). */
+html.ppx-type-v2 { --ppx-docs-list-basis: 680px; }

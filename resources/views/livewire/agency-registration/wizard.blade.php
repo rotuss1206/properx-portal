@@ -35,9 +35,9 @@
                 @endif
                 @if ($step < count($steps))
                     @php($blocked = false)
-                    {{-- A blocked button is another element (wire:key): wire:loading.attr on the earlier one would take "disabled" off again after the request. --}}
+                    {{-- No wire:loading.attr: Livewire disables the submit button itself, and with both a failed request leaves it disabled. --}}
                     <button type="submit" @class(['btn', 'btn-primary', 'is-blocked' => $blocked]) wire:key="continue-{{ $blocked ? 'blocked' : 'open' }}"
-                        @if ($blocked) disabled aria-describedby="people-minimum" @else wire:loading.attr="disabled" @endif>Continue</button>
+                        @if ($blocked) disabled aria-describedby="people-minimum" @endif>Continue</button>
                 @endif
             </div>
 

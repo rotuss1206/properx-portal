@@ -35,7 +35,9 @@ final class PeopleCsv
      */
     public static function template(): string
     {
-        $lines = [self::COLUMNS, ...self::EXAMPLES];
+        // No employee sample while only licensed producers can be added (PersonType::offered()).
+        $examples = array_filter(self::EXAMPLES, fn (array $example) => in_array(PersonType::from($example[0]), PersonType::offered(), true));
+        $lines = [self::COLUMNS, ...$examples];
 
         return self::BOM.implode("\r\n", array_map(fn (array $cells) => implode(',', $cells), $lines))."\r\n";
     }

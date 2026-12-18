@@ -35,4 +35,4 @@
 
 <x-join-v2.upload :id="$id.'-license_file'" :model="$upload" label="License copy" :file-name="$fileName" :optional="! $copyRequired"
     :accept="\App\Services\Documents\DocumentVault::acceptedExtensions()" :error="$prefix.'.license_file'"
-    hint="PDF, JPG or PNG, up to 10 MB. {{ $fileName !== '' ? 'Choose another file to replace it.' : 'ProPerX checks it before the license is verified.' }}" />
+    hint="PDF, JPG or PNG, up to 10 MB. {{ $fileName !== '' ? 'Choose another file to replace it.' : ($copyRequired ? 'ProPerX checks it before the license is verified.' : 'ProPerX checks it before the license is verified. It can also be uploaded after signing in to the member portal.') }}" />

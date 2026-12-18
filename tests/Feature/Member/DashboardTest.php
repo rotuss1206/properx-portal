@@ -115,21 +115,29 @@ class DashboardTest extends TestCase
         $this->assertSame(4, substr_count($html, '>Available</span>'));
         $this->assertStringContainsString('ppx-benefits--pairs', $html);
 
-        // "Enroll" on every card, in a new tab; "Choose a Plan" only once its address is configured.
+        // "Enroll" on every card, in a new tab; "View plan options" only where its address is configured.
         $health = 'https://my-benefits.net/2027-group-health-coverage-enrollment-form/';
         $pet = 'https://my-benefits.net/pet-insurance-enrollment-form/';
         // Livewire's <!--[if BLOCK]--> markers may sit between the tag and its text.
         $link = fn (string $url) => '/<a href="'.preg_quote($url, '/').'"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>(\s|<!--.*?-->)*Enroll</';
-        $this->assertSame(3, preg_match_all($link($health), $html));
+        // Dental and vision share the form for people who take them without health.
+        $dentalVision = 'https://my-benefits.net/properx-alliance-dental-vision-only-enrollment/';
+        $this->assertSame(1, preg_match_all($link($health), $html));
+        $this->assertSame(2, preg_match_all($link($dentalVision), $html));
+        $this->assertSame(1, substr_count($html, 'Dental and vision can be added on this form.'));
+        $this->assertSame(2, substr_count($html, 'This form is for dental and vision without health coverage.'));
         $this->assertSame(1, preg_match_all($link($pet), $html));
         $this->assertSame(4, substr_count($html, 'Enroll<span'));
-        $this->assertStringNotContainsString('Choose a Plan', $html);
+        // Health, dental and vision show the plan options (properx.org) by default, as an outlined button that does not look disabled.
+        $this->assertSame(3, substr_count($html, 'View plan options<'));
+        $this->assertSame(3, substr_count($html, 'href="https://properx.org/benefits/2027-health-plan-options/"'));
+        $this->assertMatchesRegularExpression('/<a href="https:\/\/properx\.org\/benefits\/2027-health-plan-options\/"[^>]*class="[^"]*ppx-btn--outline[^"]*"[^>]*>(\s|<!--.*?-->)*View plan options<span class="ppx-visually-hidden"> for Group health insurance/', $html);
         $this->assertStringNotContainsString('<iframe', $html);
 
-        config(['portal.member_area.benefits.1.plan_url' => 'https://example.test/dental-plans']);
+        config(['portal.member_area.benefits.1.plan_url' => 'https://example.test/dental-plans', 'portal.member_area.benefits.3.plan_url' => 'https://example.test/pet-plans']);
         $html = Livewire::actingAs($member)->test(Dashboard::class)->call('show', 'benefits')->html();
-        $this->assertSame(1, substr_count($html, 'Choose a Plan<'));
-        $this->assertMatchesRegularExpression('/href="https:\/\/example\.test\/dental-plans"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>(\s|<!--.*?-->)*Choose a Plan<span class="ppx-visually-hidden"> for Group dental/', $html);
+        $this->assertSame(4, substr_count($html, 'View plan options<'));
+        $this->assertMatchesRegularExpression('/href="https:\/\/example\.test\/dental-plans"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>(\s|<!--.*?-->)*View plan options<span class="ppx-visually-hidden"> for Group dental/', $html);
 
         // A hidden card comes back by dropping its flag.
         config(['portal.member_area.benefits.4.hidden' => false]);
@@ -141,17 +149,43 @@ class DashboardTest extends TestCase
             ->assertSee('Travel discounts')->assertSee('Learn more')->assertDontSee('Group dental');
 
         config(['portal.member_area.benefits' => []]);
-        Livewire::actingAs($member)->test(Dashboard::class)->assertDontSee('Benefits');
+        Livewire::actingAs($member)->test(Dashboard::class)->assertDontSee('Benefits')->assertDontSee('Your member benefits');
+        $this->actingAs($member)->get('/member')->assertOk()->assertDontSee('Benefits');
+        $this->get('/member/benefits')->assertNotFound();
 
         // Only hidden cards: no tab either.
         config(['portal.member_area.benefits' => [['title' => 'Travel discounts', 'icon' => 'benefit-discounts', 'hidden' => true]]]);
         Livewire::actingAs($member)->test(Dashboard::class)->assertDontSee('Benefits');
     }
 
+    public function test_benefits_are_one_step_from_the_overview_and_the_menu(): void
+    {
+        $member = $this->member();
+        $url = route('member.dashboard', ['tab' => 'benefits']);
+
+        // Second tab, and a card on the Overview that names the benefits and opens the tab.
+        $this->assertSame(['overview', 'benefits', 'documents', 'activity'], array_keys(Dashboard::tabs()));
+
+        Livewire::actingAs($member)->test(Dashboard::class)
+            ->assertSeeInOrder(['Your member benefits', 'View and enroll', 'Group health insurance', 'Group dental', 'Group vision', 'Group pet insurance', 'Recent documents'])
+            ->assertDontSee('CRM for agents')
+            ->assertDontSee('>Enroll<', false)
+            ->call('show', 'benefits')
+            ->assertSet('tab', 'benefits')
+            ->assertSee('Nationwide PPO group health plan');
+
+        // The menu item, right under Dashboard, opens the tab.
+        $response = $this->actingAs($member)->get('/member')->assertOk()->assertSeeInOrder(['Dashboard', 'Benefits', 'Profile']);
+        $response->assertSee('href="'.e($url).'"', false);
+        $this->get('/member/benefits')->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('Nationwide PPO group health plan');
+    }
+
     public function test_the_enrollment_addresses_come_from_the_environment(): void
     {
         $env = [
             'BENEFITS_HEALTH_ENROLL_URL' => 'https://example.test/health',
+            'BENEFITS_DENTAL_VISION_ENROLL_URL' => 'https://example.test/dental-vision',
             'BENEFITS_PET_ENROLL_URL' => 'https://example.test/pet',
             'BENEFITS_HEALTH_PLAN_URL' => 'https://example.test/health-plans',
             'BENEFITS_DENTAL_PLAN_URL' => '',
@@ -173,8 +207,8 @@ class DashboardTest extends TestCase
             }
         }
 
-        $this->assertSame(['https://example.test/health', 'https://example.test/health', 'https://example.test/health', 'https://example.test/pet'], array_column(array_slice($benefits, 0, 4), 'enroll_url'));
-        $this->assertSame(['https://example.test/health-plans', null, null, 'https://example.test/pet-plans'], array_column(array_slice($benefits, 0, 4), 'plan_url'));
+        $this->assertSame(['https://example.test/health', 'https://example.test/dental-vision', 'https://example.test/dental-vision', 'https://example.test/pet'], array_column(array_slice($benefits, 0, 4), 'enroll_url'));
+        $this->assertSame(['https://example.test/health-plans', 'https://properx.org/benefits/2027-health-plan-options/', 'https://properx.org/benefits/2027-health-plan-options/', 'https://example.test/pet-plans'], array_column(array_slice($benefits, 0, 4), 'plan_url'));
     }
 
     // Own data only
@@ -250,7 +284,7 @@ class DashboardTest extends TestCase
     public function test_document_rows_show_a_type_and_a_safe_caption(): void
     {
         $member = $this->member();
-        LicenseDocument::factory()->for($member)->create(['document_type' => 'resident', 'original_filename' => 'jane-doe-license-OH-4471.pdf', 'uploaded_at' => now()->setDate(2026, 10, 2)]);
+        LicenseDocument::factory()->pending()->for($member)->create(['document_type' => 'resident', 'original_filename' => 'jane-doe-license-OH-4471.pdf', 'uploaded_at' => now()->setDate(2026, 10, 2)]);
         TaxDocument::factory()->for($member)->create(['document_type' => '1099-NEC', 'tax_year' => 2025]);
 
         Livewire::actingAs($member)->test(Dashboard::class)->call('show', 'documents')

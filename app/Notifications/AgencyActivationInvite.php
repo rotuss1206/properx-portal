@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\PersonType;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -34,7 +35,7 @@ class AgencyActivationInvite extends Notification
             ->subject('Activate your agency membership with ProPerX Alliance')
             ->greeting('Your agency is ready to activate'.($first !== '' ? ', '.$first : '').'.')
             ->line("ProPerX Alliance has set up {$this->agencyName} in the member portal, with you as its principal.")
-            ->line('To make the agency membership active, sign in, add the people joining with you (licensed producers and agency employees; at least one more person) and pay the first year\'s dues by card or bank account.')
+            ->line('To make the agency membership active, sign in, add the people joining with you ('.(PersonType::employeesEnabled() ? 'licensed producers and agency employees' : 'licensed producers').'; at least one more person) and pay the first year\'s dues by card or bank account.')
             ->line('Everyone you add then gets their own email invitation to set up their member account.')
             ->action('Activate my agency', route('member.agency.activate'))
             ->line('If you pay for an individual membership on properx.org, ProPerX will take care of it once your agency is active.');

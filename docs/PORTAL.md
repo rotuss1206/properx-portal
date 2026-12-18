@@ -141,6 +141,18 @@ sets the password, then the two-factor setup. A newer link replaces the older on
 for individual members whose account has never been signed in to; agency people use **Resend
 invitation**. Audited as `member_setup_link_sent` and `member_setup_password_set`.
 
+**Resend activation email** on Member Accounts does this for one or many accounts and picks the email: a new
+invitation for agency people who have not accepted or never signed in, a new set-up link for individual members who never signed
+in, the sign-in page for members without a two-factor method. Accounts already set up or disabled are skipped.
+The "Account set-up" filter there lists who to select (all, or only those with a verified license).
+
+**Reminders** (`app:send-setup-reminders`, hourly 10:00-12:00, off unless `MEMBER_SETUP_REMINDERS_ENABLED`)
+go to individual members who never signed in (with a new set-up link, which replaces the older one) or who
+signed in but have no two-factor method (with the sign-in page). The first goes 3 days after the account was
+created, then one a week, three at most (`portal.member_setup`); none within a week of a link staff sent, and
+none to disabled accounts or ended memberships. They are listed under Reminder History. The first run also
+reaches members who joined long ago: count them first with `php artisan app:send-setup-reminders --dry-run`.
+
 ## Test accounts
 
 Test accounts are removed with `php artisan app:purge-test-data`: only the accounts listed by `--email`,
@@ -163,7 +175,7 @@ MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partn
 
 | Page | What it has |
 |---|---|
-| `/partner` | Counts for this month, to date and month by month (opted in, joined as members). Counts only: a partner never sees an agent's or member's name or any other detail of a person (client decision, December 2026); an agency owner sees their own people in the member area. Each month's report as a PDF (`/partner/report/{Y-m}`, built on request, audited `partner_report_downloaded`) |
+| `/partner` | Counts for this month, to date and month by month (joined as members; opted in once `PARTNER_OPT_INS_ENABLED=true`). Counts only: a partner never sees an agent's or member's name or any other detail of a person (client decision, December 2026); an agency owner sees their own people in the member area. Each month's report as a PDF (`/partner/report/{Y-m}`, built on request, audited `partner_report_downloaded`) |
 | `/partner/share-kit` | The partner's links (the same addresses the ProPerX Partner Pages plugin publishes, with `utm_*` tags per channel), its QR code as PNG and SVG, a one-page flyer (PDF) and ready-to-send emails, posts and a text message |
 | `/partner/account` | Contact details and logo (shared by the partner's logins), who can sign in, the person's own password |
 
@@ -172,7 +184,8 @@ MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partn
   (Agencies → Partner Logins, or from the partner code). Nobody types a password: the person gets the "Set your
   password" email, then sets up two-factor authentication, which is mandatory as everywhere else. Nova and `/member`
   are closed to partner logins (`SendPartnersToPartnerArea`).
-- **What counts** (`App\Partner\PartnerResults`). *Opted in*: one row per partner and person, the email kept as a
+- **What counts** (`App\Partner\PartnerResults`). *Opted in* (hidden on the dashboard, the report and the partner
+  code in Nova until `PARTNER_OPT_INS_ENABLED=true`, to be set once SmartMode CRM reports opt-ins): one row per partner and person, the email kept as a
   blind index only. Opt-ins are kept in SmartMode CRM, which posts each one to
   `POST /api/webhooks/smartmode/opt-in` (off until `SMARTMODE_WEBHOOK_SECRET` is set; the secret travels in
   `Authorization: Bearer ...` or `X-Webhook-Secret`, never in the address; JSON or form fields, mapped by
@@ -188,7 +201,7 @@ MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partn
   partner's count is its members among them: one figure to date, never by month, and below
   `portal.partner_area.health_enrollment_min_count` (5) only "Fewer than 5", because a partner often knows which
   of its agents joined and a small count would say who enrolled. Shown
-  once `PARTNER_HEALTH_ENROLLMENT_ENABLED=true`; until then the dashboard says "Not open yet". **my-benefits.net
+  once `PARTNER_HEALTH_ENROLLMENT_ENABLED=true`; until then the dashboard says when open enrollment ends (`App\Support\HealthEnrollment::forPartners`). **my-benefits.net
   does not send these yet: its connector is still to be built.**
 - **The partner's page on properx.org.** "Send to properx.org" on a partner code (`partner-codes.manage`,
   `App\Partner\PartnerPagePublisher`) creates the partner in the ProPerX Partner Pages plugin over the WordPress
@@ -203,7 +216,10 @@ MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partn
   password travels and a captured request can be neither replayed nor changed; the site lets a signed request
   only read and save partners and upload a logo. Without a secret it falls back to `PARTNER_SITE_API_USER` and
   `PARTNER_SITE_API_PASSWORD` (a WordPress application password of a Partner Staff user), which works only
-  where the host passes the `Authorization` header on (properx.org's does not). Codes must be 3 to 15
+  where the host passes the `Authorization` header on (properx.org's does not). When WordPress refuses the
+  list of draft partners ("400, status": the request ran as nobody), the portal asks the plugin one signed
+  question (`users/me`, an address the plugin never allows) and says which it is: the signature was accepted but
+  the user was not applied (plugin older than 1.5.2), or the signature never reached the plugin. Codes must be 3 to 15
   letters or numbers there. Audited `partner_page_sent` / `partner_page_linked`.
 - **Staff** see the same dashboard and reports from the partner code in Nova ("Open this partner's dashboard",
   `/partner-results/{id}`, policy `partner-codes.view`), also while the partner area is off. "Active" off pauses a
@@ -216,6 +232,43 @@ MGA/FMO partners of ProPerX Alliance (the partner codes, e.g. `properx.org/partn
   shown through `/partner-logo/{id}` to that partner's logins and to staff. The partner's page on properx.org keeps
   its own copy in WordPress, sent once by "Send to properx.org"; a logo changed later is replaced there by hand. An
   uploaded logo is never drawn into a PDF (platform rule for dompdf), so the flyer names the partner in type.
+
+## License copy: optional while enrolling, asked for in the member area
+
+Since December 2026 (the client's decision) nobody has to upload a license copy to join:
+
+- **Individual members** apply on properx.org. The portal has always taken the application
+  (`POST /api/intake/individual`) and the copy (`POST /api/intake/license-copy`) as two calls, so an
+  application without a copy needs nothing here: make the upload field optional in the Gravity Form
+  and the plugin simply sends no copy.
+- **Agencies**: the copy is optional in the enrollment (both looks), Activate your agency and Add people
+  (`App\Support\LicenseCopy`, `agency.require_license_copy`, off). `AGENCY_REQUIRE_LICENSE_COPY=true`
+  brings back "every producer's copy before the agency pays".
+
+A licensed person without a copy on file whom staff have not verified yet (`MemberProfile::needsLicenseCopy()`:
+no resident or non-resident license document that is pending or approved; a rejected one and an "Other" file
+do not count; agency employees never) sees **License copy needed** above every member-area page with
+"Upload license" (`App\Support\LicenseCopyNotice`, `x-member.license-banner`), and the same on the
+dashboard's License verification card. The upload sends the license to staff's verification queue as before;
+the notice ends once a copy is on file or staff mark the license Verified. Meanwhile **no membership
+certificate is issued** (`CertificateGeneratorService::assertEligible`, so the PDF, the PNG and staff's
+download in Nova alike): the certificate page and the dashboard card say "A certificate cannot be issued until
+a copy of the license is on file." A copy that waits for review is enough; a certificate issued earlier still
+verifies at `/verify-certificate`. Nothing else is closed to the member, and no email is sent. The agency's principal sees "License copy needed" beside each such person on
+`/member/agency`, with a filter of that name. Members who still use Nova (`MEMBER_AREA_ENABLED` off) do not
+get the notice. Tests: `tests/Feature/Member/LicenseCopyNoticeTest.php`.
+
+## Announcements
+
+News for members (a new benefit, a deadline): Nova → News → Announcements, for the Membership Coordinator
+and the Executive Director (`announcements.manage`, seeded by migration). An announcement has a title, a
+plain-text body (line breaks kept, everything escaped), an optional `https://` link with its text, "Publish
+at" (empty: a draft; a future time: scheduled) and an optional "Expires at". Every member sees the five
+newest published ones as **News from ProPerX** at the top of the dashboard's Overview, marked "New" for 14
+days (`App\Member\Announcements`). The same for every member: there is no audience choice, and nothing
+about one person belongs in one. Not in it yet: an email or a bell notification when one is published (the
+"General announcements" notification preference still has nothing behind it). Tests:
+`tests/Feature/Member/AnnouncementsTest.php`.
 
 ## Header: help and notifications
 
@@ -281,7 +334,8 @@ Everyone must have at least one method and may have several (`App\Enums\TwoFacto
 - **Locked out** (no method left and no recovery code): an Executive Director runs **Reset two-factor** on the
   person's account in Nova (Staff, Members or Partner logins; `App\Nova\Actions\ResetTwoFactor`,
   `App\Auth\TwoFactorReset`, `UserPolicy::resetTwoFactor`). It removes every method and the recovery codes and signs
-  the person out everywhere; the password stays. They are emailed (`TwoFactorWasReset`), since the request may not
+  the person out everywhere; the password stays. It runs on one account or on several ticked on a list (not
+  with "Select all" matching); accounts with nothing to reset, and one's own, are skipped. They are emailed (`TwoFactorWasReset`), since the request may not
   have come from them, and set up a method again at their next sign-in. No other role has it, and nobody can run it
   on their own account. Confirm who is asking before running it: until the person signs in again, their password
   alone opens the account.
@@ -313,9 +367,24 @@ Nothing else changes: no `unsafe-*` sources, and every other page keeps the stri
 `Permissions-Policy` keeps `payment=()`, so wallets (Apple Pay, Google Pay) stay off; the browser logs a
 harmless notice about it on that page.
 
-## Agency pages, new look (`AGENCY_WIZARD_V2`)
+## Address lookup (`AZURE_MAPS_KEY`)
 
-One switch, off by default. It changes how pages look, never what they do.
+On screen 3 of the enrollment's new look, the legal address is completed and checked with Azure Maps Search
+(`App\Services\Addresses\AddressLookup`, API version 2026-01-01). Empty key: off, addresses are typed as before.
+
+- While the street is typed, matching US addresses are listed; choosing one fills street, city, state and ZIP.
+  The browser asks the portal (`POST /join/agency/addresses`, 60 a minute per IP) and the portal asks Azure Maps, so
+  the key stays on the server and the Content Security Policy is unchanged.
+- Continue checks the address. When it is not found, or found with another house number, state or ZIP, the page asks
+  once, with "Use this address" if there is one; Continue again keeps the typed address. It confirms that an address
+  exists, not that mail is delivered there.
+- When Azure Maps fails or takes over 4 seconds, the address is accepted as typed; the log has a warning without the
+  address. Only the typed address goes to Azure Maps, no names or other answers.
+
+## Portal new look (`AGENCY_WIZARD_V2`)
+
+The new look for the portal (agency pages, member area, partner area). One switch, off by default; the variable keeps
+its first name. It changes how pages look, never what they do.
 
 **What it turns on**
 
@@ -326,9 +395,17 @@ One switch, off by default. It changes how pages look, never what they do.
 - `/member/agency` for agencies' principals: the people table, Remove as a dialog, a billing summary and the agency
   profile form; "Add people" with the cost in a "Confirm and pay" dialog. Payment method and invoices stay on
   `/member/billing`.
-- Assets: `public/portal/join-v2.css`, `agency-v2.css`, `join-masks.js`, `join-steps.js`, `join-payment-v2.js`, the
-  self-hosted fonts Geist and Montserrat (`public/portal/fonts`, SIL Open Font License). No new third-party sources:
-  the Content Security Policy is the same with the switch on or off.
+- The member area, the partner area, the two-factor set-up pages and the public certificate check: the new type
+  (Montserrat titles, Geist text, Geist Mono eyebrows; larger tables, labels and badges; fields at 16px on phones so
+  they do not zoom). The pages carry `<html class="ppx-type-v2">` and load `public/portal/fonts-v2.css` and
+  `type-v2.css`, which change only the type tokens of `tokens.css`; colours, spacing and layout stay. With the switch
+  off neither the class nor the files are on any page. Not affected: Nova, the emails, the certificate sheet and PDF.
+- The pages of an emailed link: an agency invitation (choose a password, "Confirm your details", an unusable
+  link) and an individual member's set-up link: the enrollment's header and card. Same forms, fields, masks, rules
+  and addresses.
+- Assets: `public/portal/join-v2.css`, `agency-v2.css`, `join-masks.js`, `join-steps.js`, `join-payment-v2.js`,
+  `fonts-v2.css`, `type-v2.css`, the self-hosted fonts Geist and Montserrat (`public/portal/fonts`, SIL Open Font
+  License). No new third-party sources: the Content Security Policy is the same with the switch on or off.
 
 Unchanged: routes, the enrollment draft and its continue links (a draft saved in one look opens in the other),
 prices, Stripe calls, emails, Nova and the database (no migration).
@@ -344,7 +421,7 @@ prices, Stripe calls, emails, Nova and the database (no migration).
    (there is no per-user preview), so check right away: `/join/agency` steps 1 to 6 without paying; then as a
    principal of the team `/member/agency` and the Add people dialog without paying. A real enrollment is the go-live
    smoke test (`docs/go-live` step 9, agency): pay, cancel in Nova ("Cancel agency membership", now), refund in
-   Stripe.
+   Stripe. Then open `/member`, `/member/profile`, `/member/license-documents` and, as a partner, `/partner`.
 3. Browser console on these pages: no Content Security Policy errors.
 
 **Rolling back**
@@ -381,6 +458,7 @@ Production values are App Service settings and Key Vault references (root `READM
 | `MEMBERSHIP_GRACE_REMINDER_DAYS` | Reminders while a renewal payment is overdue, days before access ends (`7,1`; allowed 7, 3, 1). Scheduled with the expiry: `app:expire-memberships`, hourly |
 | `RENEWAL_REMINDERS_INDIVIDUAL_ENABLED` | `false` by default: `app:send-renewal-reminders` reminds only agencies' principals. `true` also reminds individual members with an active Stripe subscription (14/7/1 days before, email and the bell); leave it off while properx.org or Stripe sends its own renewal emails |
 | `MEMBERSHIP_REJOIN_WAIT_MONTHS` | The client's 24-month rule (empty = 24): after properx.org reports a canceled individual subscription (`POST /api/intake/cancellation`, plugin 2.1.0 "Send cancellations to the portal", same signature as the intake), the member keeps access until the paid period ends and may not apply again (properx.org, agency enrollment, "Move to an agency") for this many months. Staff lift it per member in Nova ("Lift rejoin wait", reason audited) |
+| `MEMBER_SETUP_REMINDERS_ENABLED` | `true`: emails individual members who never signed in or have no two-factor method, three times at most, a week apart (`app:send-setup-reminders`). Off by default |
 | `STAFF_SUMMARY_ENABLED` | `true`: the staff's morning email at 08:00 (`app:send-staff-summary`): what waits for each Membership Coordinator and Executive Director, as counts, only when something does. Off by default |
 | `MEMBERSHIP_EXPIRY_EMAILS_ENABLED` | `false` by default: `app:expire-memberships` changes statuses but sends no "expired" or overdue emails (it logs how many it kept back). Turn on in production once the texts are approved |
 | `MEMBERSHIP_EXPIRY_EMAILS_SINCE` | Optional date. Only memberships whose grace period ends after it get an email; older cases change status silently. Empty: the first run with emails on records its own time (table `app_markers`), so the first run after a deployment never mails people who lapsed long ago |
@@ -389,7 +467,10 @@ Production values are App Service settings and Key Vault references (root `READM
 | `STRIPE_PORTAL_CONFIGURATION` | Optional Stripe Customer Portal configuration (`bpc_…`) for "Manage payment method" on `/member/billing`; empty uses the account's default (payment method and invoices only, no cancelling or plan changes). The restricted key also needs Customer portal write and PaymentMethods read |
 | `STRIPE_PRICE_AGENCY_*` | Optional Stripe price IDs for agency membership (lookup keys otherwise). After deployment, `php artisan app:stripe:agency-prices` checks the six prices and the "Credit card surcharge" product |
 | `AGENCY_ENROLLMENT_ENABLED` | `true` opens the public agency enrollment wizard at `/join/agency`; off (404) by default. Livewire's script and updates use the fixed paths `/livewire/livewire.min.js` and `/livewire/update` (`AppServiceProvider`: Livewire 4's default `/livewire-<hash of APP_KEY>/` paths broke under the build-time route cache); file uploads keep `/livewire-<hash>/upload-file`. The ingress must pass both through. The Stripe webhook needs the events `invoice.paid` and `invoice.payment_failed` (already sent for members) |
-| `AGENCY_WIZARD_V2` | `true` shows the agency pages in their new look: the enrollment at `/join/agency` and the principal's `/member/agency` with "Add people". Same steps, rules, data and Stripe calls; views and styles only. Empty or `false`: the current look. See "Agency pages, new look" above |
+| `AGENCY_WIZARD_V2` | `true` shows the new look for the portal (agency pages, member area, partner area): the enrollment at `/join/agency`, the principal's `/member/agency` with "Add people", and the new type in the member and partner areas, the 2FA set-up and the certificate check, and the invitation and set-up link pages. Same steps, rules, data and Stripe calls; views and styles only. Empty or `false`: the current look. See "Portal new look" above |
+| `AZURE_MAPS_KEY` | A key of the Azure Maps account: address suggestions and the address check on the enrollment's agency screen (new look only). Empty: off. A secret (Key Vault). See "Address lookup" above |
+| `AGENCY_EMPLOYEES_ENABLED` | `true` lets agencies add agency employees (W2, no license). Empty or `false` (the default, until the trust covers W2 employees): only licensed producers can be added, in the enrollment (both looks), Activate your agency, Add people, CSV uploads (an employee row waits in "Rows to fix"; the template has no employee sample) and staff's "Move to agency". The person-type choice is hidden and the pages and the activation email mention producers only. People already enrolled as employees stay as they are. The enrollment's roster consent and the agency welcome email keep their approved wording |
+| `AGENCY_REQUIRE_LICENSE_COPY` | `true`: every licensed producer needs a license copy before the agency pays (enrollment, Activate your agency, Add people). Empty or `false` (the default since December 2026): the copy is optional there, and the member area asks for it. See "License copy" above |
 | `AGENCY_HEALTH_ENROLLMENT_CLOSES_AT` | Optional moment (Eastern time) after which the enrollment says the 2027 group health plan takes no more enrollments; empty = 2026-12-20 23:59:59. Display only |
 | `MAIL_FOOTER_ADDRESS` | Optional postal address (one line) in the footer of the agency emails ("ProPerX Alliance · <address>"); empty hides the address, the footer keeps the name |
 | `PORTAL_TERMS_URL`, `PORTAL_PRIVACY_URL` | Terms of Service and Privacy Policy linked from the enrollment's consents and from the last step of an agency invitation; properx.org's pages by default |

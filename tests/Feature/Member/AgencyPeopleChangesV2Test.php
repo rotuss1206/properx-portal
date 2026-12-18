@@ -28,6 +28,17 @@ class AgencyPeopleChangesV2Test extends AgencyPeopleChangesTest
         return 'Leaves '.$date->format('M j, Y');
     }
 
+    public function test_agency_employees_are_not_offered_while_they_are_off(): void
+    {
+        config(['agency.employees_enabled' => false]);
+
+        $this->actingAs($this->principal)->get(route('member.agency.add'))->assertOk()
+            ->assertSee('portal/agency-v2.css', false)
+            ->assertSee('Add licensed producers.')
+            ->assertDontSee('gency employee')
+            ->assertDontSee('name="people-entry-type"', false);
+    }
+
     public function test_the_cost_shows_in_the_confirm_and_pay_dialog(): void
     {
         $this->review()

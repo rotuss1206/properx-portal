@@ -22,7 +22,7 @@
         h1 { margin: 0 0 2pt; font-size: 20pt; }
         .sub { margin: 0 0 18pt; color: #5f7185; }
         .counts { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0 0 22pt; }
-        .counts td { width: {{ $healthEnrollment ? '33.3%' : '50%' }}; padding: 12pt 14pt; border: 1pt solid #e2e8f0; vertical-align: top; }
+        .counts td { width: {{ round(100 / (1 + (int) $optIns + (int) $healthEnrollment), 1) }}%; padding: 12pt 14pt; border: 1pt solid #e2e8f0; vertical-align: top; }
         .eyebrow { color: #5f7185; font-size: 8pt; letter-spacing: 0.6pt; text-transform: uppercase; }
         .value { font-size: 22pt; line-height: 1.2; }
         .total { color: #5f7185; font-size: 9pt; }
@@ -42,11 +42,13 @@
 
     <table class="counts">
         <tr>
-            <td>
-                <div class="eyebrow">Opted in</div>
-                <div class="value">{{ number_format($month['opted_in']) }}</div>
-                <div class="total">{{ number_format($totals['opted_in']['total']) }} to date</div>
-            </td>
+            @if ($optIns)
+                <td>
+                    <div class="eyebrow">Opted in</div>
+                    <div class="value">{{ number_format($month['opted_in']) }}</div>
+                    <div class="total">{{ number_format($totals['opted_in']['total']) }} to date</div>
+                </td>
+            @endif
             <td>
                 <div class="eyebrow">Joined as members</div>
                 <div class="value">{{ number_format($month['joined']) }}</div>
@@ -63,11 +65,11 @@
     </table>
 
     <p class="foot">
-        Counts of agents who opted in or joined through your link, QR code or partner code. To protect agents' privacy, names and member details are not included.
+        Counts of agents who {{ $optIns ? 'opted in or joined' : 'joined' }} through your link, QR code or partner code. To protect agents' privacy, names and member details are not included.
         @if ($healthEnrollment)
             Group health enrollment is a count to date of your members who enrolled; a small number is shown only as "fewer than". Coverage starts January 1, 2027.
         @else
-            Group health enrollment is not counted yet; coverage starts January 1, 2027.
+            Group health enrollment is not counted in this report. {{ $healthStatus['note'] }}
         @endif
         Questions: {{ config('portal.partner_area.support_phone') }} · {{ config('portal.partner_area.support_email') }}.
         ProPerX Alliance is a registered Ohio 501(c)(6) nonprofit trade association.

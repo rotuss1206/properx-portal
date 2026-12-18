@@ -11,7 +11,11 @@
     $headcount = $people->headcount();
     $editing = isset($people->rows[$people->editing]);
     $fixingLine = $people->problems[$people->fixing]['line'] ?? null;
-    $isProducer = ($people->entry['type'] ?? '') === \App\Enums\PersonType::LicensedProducer->value;
+    // Licensed producers only while agency employees are off: the chooser is hidden then, unless the
+    // person in the form is an employee (an earlier draft), who must be changed or removed.
+    $entryType = \App\Livewire\AgencyRegistration\PeopleForm::tidy($people->entry)['type'];
+    $showTypes = count($typeChoices) > 1 || ! isset($typeChoices[$entryType]);
+    $isProducer = $entryType === \App\Enums\PersonType::LicensedProducer->value;
     $producer = \App\Enums\PersonType::LicensedProducer->value;
     $fields = ['type' => 'Person type', 'first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'npn' => 'NPN', 'license_state' => 'State', 'license_number' => 'License number', 'license_types' => 'License type', 'license_type_other' => 'Other license type', 'license_file' => 'License copy'];
     $copyRequired = \App\Support\LicenseCopy::required();
@@ -36,7 +40,7 @@
 
         <div class="jv2-heading">
             <h1 class="jv2-h1-people">Add your people</h1>
-            <p class="jv2-lead">Everyone you add gets full ProPerX membership. Licensed producers need their resident license state, license number, license type and a copy of their license (PDF, JPG or PNG). NPN is optional. Agency employees don't.</p>
+            <p class="jv2-lead">Everyone you add gets full ProPerX membership. Licensed producers need their resident license state, license number{{ $copyRequired ? ', license type and a copy of their license (PDF, JPG or PNG)' : ' and license type' }}. NPN is optional.{{ \App\Enums\PersonType::employeesEnabled() ? " Agency employees don't." : '' }}</p>
         </div>
 
         <p class="sr-only" role="status">{{ $peopleStatus }}</p>
@@ -60,7 +64,11 @@
         @if ($people->principalOnly())
             {{-- The client's rule: an agency always pays for at least two members, so a principal alone may continue. --}}
             <x-join-v2.notice class="jv2-strip" id="people-minimum">
+                @if (\App\Enums\PersonType::employeesEnabled())
                 <strong>Add your W2 employees.</strong> Only you are on the roster so far. Agency employees need no license, and your agency pays for at least {{ $minimumHeadcount }} members anyway. You can continue as you are and add people later.
+                @else
+                <strong>Add another licensed producer.</strong> Only you are on the roster so far, and your agency pays for at least {{ $minimumHeadcount }} members anyway. You can continue as you are and add people later.
+                @endif
                 @if ($individualUrl)
                     Just you? <a href="{{ $individualUrl }}">Switch to individual membership</a>.
                 @endif
@@ -74,15 +82,17 @@
                 <h2 id="person-form-title" tabindex="-1">{{ $editing ? 'Edit person '.($people->editing + 2) : ($fixingLine ? 'Fix row '.$fixingLine : 'Add a person') }}</h2>
                 <x-join-v2.error name="people.entry" />
 
+                @if ($showTypes)
                 <fieldset class="jv2-fieldset jv2-field" @if ($errors->has('people.entry.type')) aria-describedby="people-entry-type-error" @endif>
                     <legend class="jv2-label">Person type</legend>
                     <div class="jv2-pills">
-                        @foreach ($personTypes as $value => $label)
+                        @foreach ($typeChoices as $value => $label)
                             <x-join-v2.pill :label="$label" name="people-entry-type" wire:model.live="people.entry.type" :value="$value" />
                         @endforeach
                     </div>
                     <x-join-v2.error name="people.entry.type" />
                 </fieldset>
+                @endif
 
                 <div class="jv2-grid jv2-grid-3">
                     <x-join-v2.input name="people.entry.first_name" wire:keydown.enter.prevent="savePerson" label="First name" required autocomplete="off" maxlength="100" />

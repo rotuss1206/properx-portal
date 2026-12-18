@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Enums\Role;
 use App\Models\Agency;
+use App\Models\LicenseDocument;
 use App\Models\MemberProfile;
 use App\Models\PartnerCode;
 use App\Models\User;
@@ -12,6 +13,12 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 
 trait CreatesPortalUsers
 {
+    /**
+     * Members come with a copy of their license on file (waiting for review), as the certificate
+     * asks for; without it they are the members the "license copy needed" notice is for.
+     */
+    protected bool $licenseCopyOnFile = false;
+
     protected function seedRoles(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);
@@ -40,6 +47,10 @@ trait CreatesPortalUsers
         $user = $factory->create()->assignRole(Role::Member->value);
 
         MemberProfile::factory()->{$licenseState}()->for($user)->create();
+
+        if ($this->licenseCopyOnFile) {
+            LicenseDocument::factory()->pending()->for($user)->create(['document_type' => 'resident']);
+        }
 
         return $user->load('memberProfile');
     }

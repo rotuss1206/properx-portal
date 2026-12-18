@@ -13,8 +13,8 @@ body.ppx-setup {
     margin: 0;
     background: var(--ppx-page);
     color: var(--ppx-text);
-    font-family: var(--ppx-body);
-    font-size: 14px;
+    font-family: var(--ppx-font-text);
+    font-size: var(--ppx-text-body);
     line-height: 1.5;
 }
 
@@ -55,7 +55,7 @@ body.ppx-setup {
 
 .ppx-setup__main { width: 100%; max-width: 560px; margin: 0 auto; padding: 28px 16px 48px; }
 
-.ppx-setup__eyebrow { margin: 0 0 14px; color: var(--ppx-muted); font-size: 13px; text-align: center; }
+.ppx-setup__eyebrow { margin: 0 0 14px; color: var(--ppx-muted); font-size: var(--ppx-text-small); text-align: center; }
 
 .ppx-setup__steps { display: flex; justify-content: space-between; gap: 4px; margin: 0 0 22px; padding: 0; list-style: none; }
 
@@ -67,7 +67,7 @@ body.ppx-setup {
     gap: 6px;
     min-width: 0;
     color: var(--ppx-muted);
-    font-size: 12px;
+    font-size: var(--ppx-text-caption);
     text-align: center;
 }
 
@@ -104,9 +104,9 @@ body.ppx-setup {
 
 .ppx-setup__card { padding: 26px 28px; }
 
-.ppx-setup__title { margin: 0 0 12px; color: var(--ppx-ink); font-family: var(--ppx-heading); font-size: 21px; font-weight: 600; line-height: 1.3; }
+.ppx-setup__title { margin: 0 0 12px; color: var(--ppx-ink); font-family: var(--ppx-font-display); font-size: var(--ppx-text-setup-title); font-weight: var(--ppx-weight-display); line-height: 1.3; }
 
-.ppx-setup__subtitle { margin: 20px 0 6px; color: var(--ppx-ink); font-family: var(--ppx-heading); font-size: 15px; font-weight: 600; }
+.ppx-setup__subtitle { margin: 20px 0 6px; color: var(--ppx-ink); font-family: var(--ppx-font-ui); font-size: var(--ppx-text-subtitle-md); font-weight: 600; }
 
 .ppx-setup__text { margin: 0 0 12px; }
 
@@ -134,13 +134,13 @@ body.ppx-setup {
 
 .ppx-setup__code { max-width: 200px; font-size: 22px; letter-spacing: 0.2em; }
 
-.ppx-setup__error { margin: 2px 0 0; color: var(--ppx-danger); font-size: 13px; }
+.ppx-setup__error { margin: 2px 0 0; color: var(--ppx-danger); font-size: var(--ppx-text-small); }
 
 .ppx-setup__actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 18px; }
 
 .ppx-setup__form .ppx-setup__actions { margin-top: 4px; }
 
-.ppx-setup__back { margin-right: auto; color: var(--ppx-muted); font-size: 14px; }
+.ppx-setup__back { margin-right: auto; color: var(--ppx-muted); font-size: var(--ppx-text-body); }
 
 .ppx-setup__codes {
     display: grid;
@@ -166,7 +166,7 @@ body.ppx-setup {
 .ppx-setup__actions--start { justify-content: flex-start; margin-top: 4px; }
 
 /* "Send a new code" and other quiet actions that are buttons. */
-.ppx-setup__resend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; color: var(--ppx-muted); font-size: 13px; }
+.ppx-setup__resend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; color: var(--ppx-muted); font-size: var(--ppx-text-small); }
 
 .ppx-setup__link { padding: 0; border: 0; background: transparent; color: var(--ppx-blue); font: inherit; font-weight: 600; cursor: pointer; }
 
@@ -174,7 +174,7 @@ body.ppx-setup {
 
 .ppx-setup__resend + .ppx-notice { margin-top: 20px; margin-bottom: 0; }
 
-.ppx-setup__other { display: grid; gap: 6px; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--ppx-line); color: var(--ppx-muted); font-size: 13px; list-style: none; }
+.ppx-setup__other { display: grid; gap: 6px; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--ppx-line); color: var(--ppx-muted); font-size: var(--ppx-text-small); list-style: none; }
 
 .ppx-setup__more { margin-top: 4px; }
 
@@ -198,11 +198,11 @@ body.ppx-setup {
 
 .ppx-method__radio { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ppx-navy-500); cursor: pointer; }
 
-.ppx-method__name { color: var(--ppx-ink); font-family: var(--ppx-heading); font-size: 15px; font-weight: 600; }
+.ppx-method__name { color: var(--ppx-ink); font-family: var(--ppx-font-ui); font-size: var(--ppx-text-subtitle-md); font-weight: 600; }
 
 label.ppx-method__name[for] { cursor: pointer; }
 
-.ppx-method__pick { margin-left: auto; color: var(--ppx-green-700); font-size: 12px; font-weight: 600; }
+.ppx-method__pick { margin-left: auto; color: var(--ppx-green-700); font-size: var(--ppx-text-caption); font-weight: 600; }
 
 .ppx-method__head .ppx-badge { margin-left: auto; }
 
@@ -218,23 +218,23 @@ label.ppx-method__name[for] { cursor: pointer; }
 
 .ppx-meter--1 i:first-child { background: #c98a00; }
 
-.ppx-method__about { margin-top: 8px; font-size: 13px; }
+.ppx-method__about { margin-top: 8px; font-size: var(--ppx-text-small); }
 
 .ppx-method__about p { margin: 0 0 4px; }
 
 .ppx-method__about strong { color: var(--ppx-ink); font-weight: 600; }
 
-.ppx-method__note { margin: 8px 0 0; color: var(--ppx-badge-warning-fg); font-size: 13px; font-weight: 600; }
+.ppx-method__note { margin: 8px 0 0; color: var(--ppx-badge-warning-fg); font-size: var(--ppx-text-small); font-weight: 600; }
 
 .ppx-method__keys { display: grid; gap: 8px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--ppx-line); list-style: none; }
 
-.ppx-method__key { display: grid; font-size: 13px; }
+.ppx-method__key { display: grid; font-size: var(--ppx-text-small); }
 
 .ppx-method__key strong { color: var(--ppx-ink); font-weight: 600; overflow-wrap: anywhere; }
 
-.ppx-method__key span { color: var(--ppx-muted); font-size: 12px; }
+.ppx-method__key span { color: var(--ppx-muted); font-size: var(--ppx-text-caption); }
 
-.ppx-method__remove { margin-top: 8px; font-size: 13px; }
+.ppx-method__remove { margin-top: 8px; font-size: var(--ppx-text-small); }
 
 .ppx-method__remove summary { width: fit-content; color: var(--ppx-badge-danger-fg); font-weight: 600; cursor: pointer; }
 
@@ -257,7 +257,7 @@ label.ppx-method__name[for] { cursor: pointer; }
 
 .ppx-guide__body .ppx-field { margin-top: 4px; }
 
-.ppx-guide__title { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 6px; color: var(--ppx-ink); font-family: var(--ppx-heading); font-size: 15px; font-weight: 600; line-height: 1.35; }
+.ppx-guide__title { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 6px; color: var(--ppx-ink); font-family: var(--ppx-font-ui); font-size: var(--ppx-text-subtitle-md); font-weight: 600; line-height: 1.35; }
 
 .ppx-guide__title::before {
     display: inline-flex;
@@ -292,7 +292,7 @@ label.ppx-method__name[for] { cursor: pointer; }
 
     .ppx-setup__card { padding: 20px 18px; }
 
-    .ppx-setup__title { font-size: 19px; }
+    .ppx-setup__title { font-size: var(--ppx-text-setup-title-sm); }
 
     .ppx-setup__codes { grid-template-columns: minmax(0, 1fr); }
 

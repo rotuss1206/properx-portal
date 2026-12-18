@@ -19,6 +19,22 @@ final class HealthEnrollment
         return CarbonImmutable::parse((string) config('agency.health_enrollment_closes_at'), (string) config('agency.founding_cutoff_timezone'));
     }
 
+    /**
+     * What a partner reads about the plan's enrollment while its members' enrollments are not
+     * counted: open until the closing date, and by qualifying life event after it.
+     *
+     * @return array{status: string, note: string}
+     */
+    public static function forPartners(?CarbonInterface $at = null): array
+    {
+        $closes = self::closesAt()->format('F j, Y');
+        $lifeEvent = 'a qualifying life event, such as losing other coverage';
+
+        return self::closed($at)
+            ? ['status' => 'Open enrollment ended', 'note' => "Open enrollment ended {$closes}. Coverage starts January 1, 2027. Members can still enroll after {$lifeEvent}."]
+            : ['status' => 'Open now', 'note' => "Open enrollment runs through {$closes}. Coverage starts January 1, 2027. After that, members can enroll with {$lifeEvent}."];
+    }
+
     public static function closed(?CarbonInterface $at = null): bool
     {
         return ($at ?? now())->gt(self::closesAt());

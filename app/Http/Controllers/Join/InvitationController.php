@@ -8,6 +8,7 @@ use App\Member\ProfileRules;
 use App\Models\AgencyInvitation;
 use App\Models\MemberProfile;
 use App\Services\Agencies\AgencyInvitations;
+use App\Support\PortalLook;
 use App\Support\UsStates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -195,7 +196,7 @@ class InvitationController extends Controller
      */
     private function page(string $title, string $view, array $data, int $status = Response::HTTP_OK): Response
     {
-        return response()->view('join.layout', [
+        return response()->view(PortalLook::joinLayout(), [
             'title' => $title,
             'heading' => 'Your ProPerX Alliance membership',
             'slot' => new HtmlString(view($view, $data)->render()),

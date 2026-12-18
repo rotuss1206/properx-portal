@@ -26,7 +26,18 @@
     </div>
 
     <x-join-v2.address prefix="agency.legal_address" legend="Legal address" legend-id="agency-address-title" :states="$states"
-        hint="A street address. PO boxes are not accepted." />
+        hint="A street address. PO boxes are not accepted." suggest />
+
+    {{-- Asked once by Wizard::legalAddressAccepted; Continue again keeps the typed address. --}}
+    @if ($addressNotice !== '')
+        <x-join-v2.notice type="warning" class="jv2-address-notice" id="address-notice" role="alert" tabindex="-1">
+            <p>{{ $addressNotice }}</p>
+            @if ($addressSuggestion !== [])
+                <p><strong>{{ $addressSuggestion['line1'] }}, {{ $addressSuggestion['city'] }}, {{ $addressSuggestion['state'] }} {{ $addressSuggestion['zip'] }}</strong></p>
+                <button type="button" class="jv2-link" wire:click="useSuggestedAddress" wire:loading.attr="disabled">Use this address</button>
+            @endif
+        </x-join-v2.notice>
+    @endif
 
     <x-join-v2.checkbox name="agency.mailing_same_as_legal" model="wire:model.live" class="jv2-check-strong">Mailing address is the same as legal address</x-join-v2.checkbox>
 

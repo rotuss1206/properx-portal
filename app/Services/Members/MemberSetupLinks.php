@@ -7,6 +7,7 @@ use App\Models\MemberProfile;
 use App\Models\MemberSetupLink;
 use App\Models\User;
 use App\Notifications\MemberSetupLinkEmail;
+use App\Notifications\MemberSetupReminder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -36,11 +37,12 @@ class MemberSetupLinks
     }
 
     /**
-     * Earlier links stop working; a new one is emailed.
+     * Earlier links stop working; a new one is emailed, by staff or as a reminder
+     * (App\Services\Members\MemberSetupReminders).
      */
-    public function send(MemberProfile $profile, ?User $staff = null): MemberSetupLink
+    public function send(MemberProfile $profile, ?User $staff = null, bool $reminder = false): MemberSetupLink
     {
-        return DB::transaction(function () use ($profile, $staff) {
+        return DB::transaction(function () use ($profile, $staff, $reminder) {
             $user = User::query()->lockForUpdate()->findOrFail($profile->user_id);
             $revoked = MemberSetupLink::query()->where('user_id', $user->getKey())->open()->update(['revoked_at' => now()]);
 
@@ -52,9 +54,11 @@ class MemberSetupLinks
             $token = $link->issueToken();
             $link->save();
 
-            AuditLog::record('member_setup_link_sent', $profile, $staff, ['link_id' => $link->getKey(), 'revoked' => $revoked]);
+            AuditLog::record('member_setup_link_sent', $profile, $staff, ['link_id' => $link->getKey(), 'revoked' => $revoked] + ($reminder ? ['reminder' => true] : []));
 
-            $user->notifyNow(new MemberSetupLinkEmail($token, $link->expires_at, (string) $profile->first_name));
+            $user->notifyNow($reminder
+                ? new MemberSetupReminder((string) $profile->first_name, $token, $link->expires_at)
+                : new MemberSetupLinkEmail($token, $link->expires_at, (string) $profile->first_name));
 
             return $link;
         });

@@ -5,6 +5,7 @@ namespace App\Nova\Menu;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Nova\Agency;
+use App\Nova\Announcement;
 use App\Nova\AuditLog;
 use App\Nova\Dashboards\Main;
 use App\Nova\Dashboards\MyMembership;
@@ -115,6 +116,9 @@ final class SidebarMenu
                 PortalMenuItem::resource(LicenseDocument::class)->icon('license'),
                 PortalMenuItem::resource(TaxDocument::class)->icon('tax'),
                 PortalMenuItem::resource(LibraryDocument::class)->icon('library'),
+            ]),
+            MenuSection::make('News', [
+                PortalMenuItem::resource(Announcement::class)->icon('notifications'),
             ]),
             MenuSection::make('Agencies', [
                 PortalMenuItem::resource(Agency::class)->icon('dashboard'),

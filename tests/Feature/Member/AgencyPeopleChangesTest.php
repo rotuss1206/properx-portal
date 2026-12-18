@@ -48,7 +48,7 @@ class AgencyPeopleChangesTest extends TestCase
 
     private Agency $agency;
 
-    private User $principal;
+    protected User $principal;
 
     /** @var list<MemberProfile> */
     private array $people = [];

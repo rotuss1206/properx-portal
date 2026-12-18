@@ -39,6 +39,12 @@ return [
         'rotation_overlap_hours' => (int) env('API_KEY_ROTATION_OVERLAP_HOURS', 24),
     ],
 
+    // Azure Maps Search: address suggestions and the address check in the agency enrollment's new look
+    // (App\Services\Addresses\AddressLookup). Empty: off, addresses are typed.
+    'azure_maps' => [
+        'key' => env('AZURE_MAPS_KEY'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

@@ -61,7 +61,7 @@ class MembershipRestrictionTest extends TestCase
     public function test_access_by_payment_status(PaymentStatus $status, ?int $daysAgo, bool $restricted): void
     {
         $member = $this->memberWithPayment($status, $daysAgo);
-        LicenseDocument::factory()->for($member)->create();
+        LicenseDocument::factory()->pending()->for($member)->create();
         TaxDocument::factory()->for($member)->create();
         LibraryDocument::factory()->published()->create();
 

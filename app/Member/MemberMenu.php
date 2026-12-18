@@ -2,6 +2,7 @@
 
 namespace App\Member;
 
+use App\Livewire\Member\Dashboard;
 use App\Models\LibraryDocument;
 use App\Models\LicenseDocument;
 use App\Models\User;
@@ -17,6 +18,7 @@ final class MemberMenu
      */
     public const PAGES = [
         'dashboard' => ['Dashboard', 'dashboard'],
+        'benefits' => ['Benefits', 'benefit-health'],
         'profile' => ['Profile', 'profile'],
         'agency' => ['My agency', 'badge-check'],
         'license-documents' => ['License documents', 'license'],
@@ -49,7 +51,8 @@ final class MemberMenu
      * license copy is there, and a new license goes there), never agency employees. Billing is
      * everyone's: the principal manages the agency's, other agency people learn who pays
      * (App\Member\BillingPage). "My agency" is the principal's only. License documents and the
-     * library close while the membership is restricted (Spec 7).
+     * library close while the membership is restricted (Spec 7). Benefits: while the dashboard has
+     * the tab (a benefit is configured).
      */
     public static function visible(User $user, string $key): bool
     {
@@ -60,18 +63,20 @@ final class MemberMenu
             'license-documents' => (! $inAgency || ! $profile->isAgencyEmployee() || (bool) config('portal.member_area.agency_people.license_upload'))
                 && $user->can('viewAny', LicenseDocument::class),
             'agency' => AgencyPage::visible($user),
+            'benefits' => Dashboard::benefits() !== [],
             'library' => $user->can('viewAny', LibraryDocument::class),
             default => array_key_exists($key, self::PAGES),
         };
     }
 
     /**
-     * Where a page lives apart from its own address: tax documents on the dashboard, notification
-     * preferences on the profile. Null: the page is the member area's, built or "coming soon".
+     * Where a page lives apart from its own address: benefits and tax documents on the dashboard,
+     * notification preferences on the profile. Null: the page is the member area's, built or "coming soon".
      */
     public static function movedUrl(User $user, string $key): ?string
     {
         return match ($key) {
+            'benefits' => route('member.dashboard', ['tab' => 'benefits']),
             'tax-documents' => route('member.dashboard', ['tab' => 'documents', 'filter' => 'tax']),
             'notifications' => route('member.profile').'#notifications',
             default => null,

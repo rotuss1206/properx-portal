@@ -12,6 +12,7 @@ use App\Models\AgencyRegistrationDraft;
 use App\Models\PartnerCode;
 use App\Models\PendingLicenseFile;
 use App\Notifications\AgencyEnrollmentContinueLink;
+use App\Services\Addresses\AddressLookup;
 use App\Services\Agencies\AgencyCheckout;
 use App\Services\Agencies\AgencyEnrollment;
 use App\Services\Agencies\AgencyPricingService;
@@ -146,6 +147,18 @@ class Wizard extends Component
     #[Locked]
     public bool $partnerFromLink = false;
 
+    /** Screen 3: what the address check says about the legal address, and the address it found instead. */
+    #[Locked]
+    public string $addressNotice = '';
+
+    /** @var array<string, string> */
+    #[Locked]
+    public array $addressSuggestion = [];
+
+    /** The legal address already asked about: Continue with the same one goes on. */
+    #[Locked]
+    public string $addressSeen = '';
+
     /** Set once by a "Finish later" link (ContinueEnrollmentController), for the session's next page only. */
     public const WELCOME_BACK_KEY = 'agency_registration.welcome_back';
 
@@ -238,6 +251,13 @@ class Wizard extends Component
             $form->validate();
         }
 
+        if ($this->step === 3 && ! $this->legalAddressAccepted()) {
+            $this->save();
+            $this->focus('address-notice');
+
+            return;
+        }
+
         if ($this->step === 5) {
             // Rows of a CSV are corrected or skipped before going on (Agency spec 5.4).
             if ($this->people->problems !== []) {
@@ -268,6 +288,55 @@ class Wizard extends Component
         $this->step = min($this->step + 1, array_key_last(self::STEPS));
         $this->furthestStep = max($this->furthestStep, $this->step);
         $this->save();
+    }
+
+    /**
+     * Asks once about a legal address the address service does not know, or knows differently; choosing
+     * Continue again keeps it as typed (new buildings and rural addresses are often missing). Without the
+     * service, or when it does not answer, the address is accepted.
+     */
+    private function legalAddressAccepted(): bool
+    {
+        $this->addressNotice = '';
+        $this->addressSuggestion = [];
+
+        // The current look has no place for the question.
+        if (! config('portal.registration.wizard_v2') || $this->addressSeen === $this->addressKey()) {
+            return true;
+        }
+
+        $check = app(AddressLookup::class)->check($this->agency->legal_address);
+
+        if ($check === null || $check->confirmed) {
+            return true;
+        }
+
+        $this->addressSeen = $this->addressKey();
+        $this->addressSuggestion = $check->suggestion ?? [];
+        $this->addressNotice = $check->suggestion === null
+            ? "We couldn't find this legal address. Check the street, city, state and ZIP. If it is right, choose Continue again to keep it."
+            : 'We found a slightly different legal address. Use it, or choose Continue again to keep yours.';
+
+        return false;
+    }
+
+    private function addressKey(): string
+    {
+        return hash('sha256', (string) json_encode(Arr::only($this->agency->legal_address, ['line1', 'city', 'state', 'zip'])));
+    }
+
+    public function useSuggestedAddress(): void
+    {
+        if ($this->step !== 3 || $this->addressSuggestion === []) {
+            return;
+        }
+
+        // The suite or floor stays.
+        $this->agency->legal_address = [...$this->agency->legal_address, ...$this->addressSuggestion];
+        $this->addressSeen = $this->addressKey();
+        $this->addressNotice = '';
+        $this->addressSuggestion = [];
+        $this->focus('agency-legal_address-line2');
     }
 
     private function leaveForIndividual(): void
@@ -304,6 +373,8 @@ class Wizard extends Component
         }
 
         $this->resetErrorBag();
+        $this->addressNotice = '';
+        $this->addressSuggestion = [];
         $this->tierNotice = '';
         $this->peopleStatus = '';
         $this->importMessage = '';
@@ -536,6 +607,12 @@ class Wizard extends Component
     {
         if ($property === 'membership.partner_code') {
             $this->partnerFromLink = false;
+        }
+
+        // The mailing address is shown or hidden: its errors go with it, or the page would ask to check
+        // highlighted fields that are not there.
+        if ($property === 'agency.mailing_same_as_legal') {
+            $this->resetErrorBag(array_map(fn (string $field) => 'agency.mailing_address.'.$field, array_keys(AgencyForm::EMPTY_ADDRESS)));
         }
 
         // Card or bank account (D3): another kind of payment method, so the details are read again.
@@ -1013,6 +1090,8 @@ class Wizard extends Component
             'titles' => PrincipalForm::TITLES,
             'states' => UsStates::ALL,
             'personTypes' => collect(PersonType::cases())->mapWithKeys(fn (PersonType $type) => [$type->value => $type->label()])->all(),
+            // The add form's choices: licensed producers only while agency employees are off.
+            'typeChoices' => PersonType::options(),
             'minimumHeadcount' => (int) config('agency.minimum_headcount'),
             'consents' => ReviewForm::CONSENTS,
             'termsUrl' => config('portal.registration.terms_url'),

@@ -46,6 +46,9 @@
         <env name="CERTIFICATE_SIGNATURE_IMAGE" value=""/>
         <env name="AGENCY_ENROLLMENT_ENABLED" value="false"/>
         <env name="AGENCY_WIZARD_V2" value="false"/>
+        <env name="AZURE_MAPS_KEY" value=""/>
+        <!-- The agency tests cover employees; AgencyProducersOnlyTest covers the default (off). -->
+        <env name="AGENCY_EMPLOYEES_ENABLED" value="true"/>
         <env name="INTAKE_ENABLED" value="false"/>
         <env name="WP_INTAKE_SECRET" value=""/>
         <env name="STRIPE_SECRET" value=""/>

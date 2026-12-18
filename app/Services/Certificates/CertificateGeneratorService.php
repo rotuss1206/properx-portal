@@ -83,6 +83,12 @@ class CertificateGeneratorService
             throw CertificateUnavailableException::membershipInactive($canRenew);
         }
 
+        // The license copy is optional while enrolling; the certificate waits for it, unless staff
+        // have verified the license without one (MemberProfile::needsLicenseCopy).
+        if ($profile->needsLicenseCopy()) {
+            throw CertificateUnavailableException::licenseCopyMissing();
+        }
+
         // Check the date itself too, in case the nightly status update has not run yet.
         if ($profile->agency_id === null && LicenseStatus::fromExpiryDate($profile->license_expires_at) === LicenseStatus::Expired) {
             throw CertificateUnavailableException::licenseExpired($profile->license_expires_at);

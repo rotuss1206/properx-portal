@@ -51,6 +51,14 @@ Schedule::command('app:send-invitation-reminders')
     ->withoutOverlapping(5)
     ->onOneServer();
 
+// Individual members who have not set up their account (off unless MEMBER_SETUP_REMINDERS_ENABLED).
+// Hourly 10:00-12:00 so a run stopped by the 120-second limit is finished by the next.
+Schedule::command('app:send-setup-reminders')
+    ->cron('0 10-12 * * *')
+    ->timezone(config('portal.schedule_timezone'))
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
 // The staff's morning email: what waits for each of them (off unless STAFF_SUMMARY_ENABLED).
 Schedule::command('app:send-staff-summary')
     ->dailyAt('08:00')

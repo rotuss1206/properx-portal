@@ -70,7 +70,7 @@ New in this release:
 | Variable | Value | Note |
 |---|---|---|
 | `AGENCY_BILL_EMPLOYEES` | empty (= true) | Agency employees (W2) billed like producers. `false`: they count toward the two-member minimum only. The client's open question |
-| `AGENCY_REQUIRE_LICENSE_COPY` | empty (= true) | Licensed producers need a license copy before the agency pays |
+| `AGENCY_REQUIRE_LICENSE_COPY` | empty (= false) | Since PR 377 the license copy is optional when joining; members are asked for it in the member area. `true`: the agency cannot pay without it |
 | `AGENCY_WELCOME_LOGIN_URL` | empty | "Portal Login Link" in the agency owner's welcome. Empty: the portal's sign-in page |
 | `AGENCY_WELCOME_REPLY_TO` | `hello@properx.org` | The owner's welcome asks them to reply with the completed health enrollment application |
 | `AGENCY_WELCOME_ATTACHMENT` | empty for now | The health enrollment application attached to that welcome; set in a later release, when the client sends the file. While empty the email goes without it and the log says so |
@@ -130,8 +130,8 @@ In this order, each after the previous one works:
 2. **Agency enrollment.** `AGENCY_ENROLLMENT_ENABLED=true`, restart. `/join/agency` opens.
 3. **"My agency" on /apply.** `AGENCY_HANDOFF_ENABLED=true`, restart; then plugin settings: **Send agency
    enrollments to the portal** on.
-4. **New look of the agency pages**, when the client says so. `AGENCY_WIZARD_V2=true`, restart. Views only; what
-   it turns on, how to check it and how to step back: `docs/PORTAL.md`, "Agency pages, new look".
+4. **New look of the portal** (agency pages, member area, partner area), when the client says so. `AGENCY_WIZARD_V2=true`, restart. Views only; what
+   it turns on, how to check it and how to step back: `docs/PORTAL.md`, "Portal new look".
 
 To step back, turn the same switch off: nothing is lost, new applications wait or show the form's own confirmation.
 

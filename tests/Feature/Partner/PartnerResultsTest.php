@@ -28,7 +28,21 @@ class PartnerResultsTest extends TestCase
 
         $this->seedRoles();
         Carbon::setTestNow('2026-11-20 12:00:00');
+        config(['portal.partner_area.opt_ins' => true]);
         $this->partner = PartnerCode::factory()->create(['code' => 'BOOST']);
+    }
+
+    public function test_opt_ins_are_not_counted_while_they_are_not_shown(): void
+    {
+        config(['portal.partner_area.opt_ins' => false]);
+        $this->optIn('Maria', 'Alvarez', 'maria@example.test', '2026-10-05 12:00:00');
+        $this->optIn('Tom', 'Brennan', 'tom@example.test', '2026-11-05 12:00:00');
+
+        $results = PartnerResults::for($this->partner);
+
+        $this->assertSame(['month' => 0, 'total' => 0], $results->counts['opted_in']);
+        // October had opt-ins only: no row and no report for it.
+        $this->assertSame(['2026-11'], array_keys($results->months));
     }
 
     private function optIn(string $first, string $last, string $email, string $at): void

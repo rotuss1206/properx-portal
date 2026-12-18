@@ -125,8 +125,35 @@ class PartnerAreaTest extends TestCase
 
     // Dashboard
 
+    public function test_opt_ins_are_left_out_until_they_are_reported(): void
+    {
+        $this->optIn($this->partner, 'Zebediah', 'Alvarez', 'zebediah.alvarez@example.test');
+        $this->creditedMember($this->partner, 'Quillon', 'Chu');
+
+        $this->actingAs($this->login)->get('/partner')
+            ->assertOk()
+            ->assertSee('Joined as members')
+            ->assertSee('1 to date')
+            ->assertDontSee('Opted in')
+            ->assertDontSee('opted in');
+    }
+
+    public function test_after_open_enrollment_the_dashboard_names_the_life_event_route(): void
+    {
+        $this->travelTo('2026-12-21 12:00:00');
+
+        $this->actingAs($this->login)->get('/partner')
+            ->assertOk()
+            ->assertSee('Open enrollment ended December 20, 2026.')
+            ->assertSee('Members can still enroll after a qualifying life event')
+            ->assertDontSee('Open now');
+    }
+
     public function test_the_dashboard_shows_counts_and_never_a_name(): void
     {
+        config(['portal.partner_area.opt_ins' => true]);
+        $this->travelTo('2026-12-14 12:00:00');
+
         $this->optIn($this->partner, 'Zebediah', 'Alvarez', 'zebediah.alvarez@example.test');
         $this->optIn($this->partner, 'Tom', 'Brennan', 'tom.brennan@example.test', now()->subMonthNoOverflow()->toDateTimeString());
         $this->creditedMember($this->partner, 'Quillon', 'Chu');
@@ -137,7 +164,9 @@ class PartnerAreaTest extends TestCase
             ->assertSee('names and member details are not shown here')
             ->assertSee('2 to date')            // opted in
             ->assertSee('1 to date')            // joined
-            ->assertSee('Not open yet')         // group health
+            ->assertSee('Open now')             // group health
+            ->assertSee('Open enrollment runs through December 20, 2026. Coverage starts January 1, 2027.')
+            ->assertSee('a qualifying life event')
             ->assertSee('aria-controls="ppx-help-menu"', false) // help panel in the header
             ->assertDontSee('Zebediah')
             ->assertDontSee('Alvarez')

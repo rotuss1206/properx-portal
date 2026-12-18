@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Join;
 use App\Http\Controllers\Controller;
 use App\Models\MemberSetupLink;
 use App\Services\Members\MemberSetupLinks;
+use App\Support\PortalLook;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -82,7 +83,7 @@ class SetupLinkController extends Controller
      */
     private function page(string $title, string $view, array $data, int $status = Response::HTTP_OK): Response
     {
-        return response()->view('join.layout', [
+        return response()->view(PortalLook::joinLayout(), [
             'title' => $title,
             'heading' => 'Your ProPerX Alliance membership',
             'slot' => new HtmlString(view($view, $data)->render()),

@@ -52,14 +52,24 @@ trait ManagesAccountAccess
             $actor = Nova::user($request);
 
             return $actor !== null && ($target === null
-                ? $actor->isExecutiveDirector()
+                // Ticked rows only, never "Select all" matching: a reset cannot be undone.
+                ? $actor->isExecutiveDirector() && $request->input('resources') !== 'all'
                 : Gate::forUser($actor)->allows('resetTwoFactor', $target));
         };
 
+        $one = $this->resource instanceof User && $this->resource->exists;
+        [$enable, $reset] = [EnableAccount::make(), ResetTwoFactor::make()];
+
         return [
+            // One account at a time: ending access is never a bulk step.
             DisableAccount::make()->sole()->canSee($allowed(false))->canRun($allowed(false)),
-            EnableAccount::make()->sole()->canSee($allowed(true))->canRun($allowed(true)),
-            ResetTwoFactor::make()->sole()->canSee($mayReset)->canRun($mayReset),
+            // For one account or several ticked on a list: Nova offers it only when every ticked
+            // account is disabled.
+            $enable->confirmText($one ? $enable->confirmText : EnableAccount::CONFIRM_SEVERAL)
+                ->canSee($allowed(true))->canRun($allowed(true)),
+            // Offered for any ticked accounts; the action itself skips those it does not apply to.
+            $reset->confirmText($one ? $reset->confirmText : ResetTwoFactor::CONFIRM_SEVERAL)
+                ->canSee($mayReset)->canRun(fn (Request $request) => (bool) Nova::user($request)?->isExecutiveDirector()),
         ];
     }
 }

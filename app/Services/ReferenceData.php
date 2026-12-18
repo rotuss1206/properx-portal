@@ -44,6 +44,8 @@ class ReferenceData
             'agencies.update',
             'partner-codes.view',
             'partner-codes.manage',
+            // News for members on their dashboard (App\Models\Announcement).
+            'announcements.manage',
         ],
         RoleName::ComplianceSpecialist->value => [
             'members.view',

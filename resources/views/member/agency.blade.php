@@ -32,7 +32,7 @@
             <p class="ppx-notice ppx-notice--success" role="status">{{ session('status') }}</p>
         @endif
         @if ($summary['minimum_applies'])
-            <p class="ppx-notice ppx-notice--info" role="status">Your agency is billed for at least {{ config('agency.minimum_headcount') }} members. Adding your W2 employees or another producer up to that number costs nothing extra.</p>
+            <p class="ppx-notice ppx-notice--info" role="status">Your agency is billed for at least {{ config('agency.minimum_headcount') }} members. Adding {{ \App\Enums\PersonType::employeesEnabled() ? 'your W2 employees or another producer' : 'another licensed producer' }} up to that number costs nothing extra.</p>
         @endif
         @if (session('agency_error'))
             <p class="ppx-notice ppx-notice--danger" role="alert">{{ session('agency_error') }}</p>
@@ -115,6 +115,9 @@
                                     <td data-label="License">
                                         @if ($person['license'])
                                             <x-ppx.badge :variant="$person['license_variant']">{{ $person['license'] }}</x-ppx.badge>
+                                            @if ($person['copy_needed'])
+                                                <span class="ppx-agency__reason">License copy needed</span>
+                                            @endif
                                             @if ($person['reason'])
                                                 <span class="ppx-agency__reason">{{ $person['reason'] }}</span>
                                             @endif

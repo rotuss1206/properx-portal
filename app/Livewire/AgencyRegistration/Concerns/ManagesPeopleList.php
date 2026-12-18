@@ -183,7 +183,7 @@ trait ManagesPeopleList
 
         // The next person's type is chosen afresh: carried over, a producer's NPN and state fields
         // stayed on screen and an employee was entered as a producer.
-        $people->entry = PeopleForm::ROW;
+        $people->entry = PeopleForm::blankRow();
         $people->editing = -1;
         $people->fixing = -1;
         $this->resetErrorBag('people.rows*');
@@ -218,7 +218,7 @@ trait ManagesPeopleList
         array_splice($people->rows, $index, 1);
 
         if ($people->editing === $index) {
-            $people->entry = PeopleForm::ROW;
+            $people->entry = PeopleForm::blankRow();
             $people->editing = -1;
         } elseif ($people->editing > $index) {
             $people->editing--;
@@ -244,7 +244,7 @@ trait ManagesPeopleList
         // A row being fixed stays on the list of rows to fix.
         $fixing = $this->people->fixing;
 
-        $this->people->entry = PeopleForm::ROW;
+        $this->people->entry = PeopleForm::blankRow();
         $this->people->editing = -1;
         $this->people->fixing = -1;
         $this->people->resetErrorBag('entry*');
@@ -352,7 +352,7 @@ trait ManagesPeopleList
         array_splice($people->problems, $index, 1);
 
         if ($people->fixing === $index) {
-            $people->entry = PeopleForm::ROW;
+            $people->entry = PeopleForm::blankRow();
             $people->fixing = -1;
             $people->resetErrorBag('entry*');
         } elseif ($people->fixing > $index) {
@@ -371,7 +371,7 @@ trait ManagesPeopleList
         }
 
         if (isset($this->people->problems[$this->people->fixing])) {
-            $this->people->entry = PeopleForm::ROW;
+            $this->people->entry = PeopleForm::blankRow();
             $this->people->resetErrorBag('entry*');
         }
 

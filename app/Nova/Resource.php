@@ -4,8 +4,10 @@ namespace App\Nova;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Nova\Actions\IndexActionCollection;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Laravel\Nova\Actions\ActionCollection;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Resource as NovaResource;
 use Laravel\Scout\Builder as ScoutBuilder;
@@ -33,6 +35,24 @@ abstract class Resource extends NovaResource
         }
 
         return parent::serializeForDetail($request, $resource);
+    }
+
+    /**
+     * Nova draws a list's row checkboxes only while the action counts it gets back are above
+     * zero, and it counts the actions left for the current selection. Actions for one row at a
+     * time (sole()) drop out as soon as two rows are ticked, so on a list that has only those
+     * (member accounts, staff) the whole checkbox column vanished and nothing could be unticked.
+     * The counts here are those of the list with nothing selected, as Nova does for lenses.
+     */
+    public function availableActionsOnIndex(NovaRequest $request): ActionCollection
+    {
+        $actions = IndexActionCollection::make(parent::availableActionsOnIndex($request));
+
+        $actions->listCounts = ActionCollection::make(
+            $request->newResource()->resolveActions($request)->filter->authorizedToSee($request)
+        )->countsByTypeOnIndex();
+
+        return $actions;
     }
 
     /**

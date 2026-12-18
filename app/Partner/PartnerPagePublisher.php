@@ -69,8 +69,42 @@ class PartnerPagePublisher
         } catch (ConnectionException) {
             return ['ok' => false, 'message' => 'properx.org did not answer. Nothing was changed there that this action knows of; try again in a minute.'];
         } catch (RequestException $e) {
-            return ['ok' => false, 'message' => $this->refusal($e->response->status(), (string) $e->response->json('code'))];
+            $code = (string) $e->response->json('code');
+            $params = array_keys((array) $e->response->json('data.params'));
+
+            return ['ok' => false, 'message' => $code === 'rest_invalid_param' && in_array('status', $params, true)
+                ? $this->draftsRefused()
+                : $this->refusal($e->response->status(), $code, ! is_array($e->response->json()), $params)];
         }
+    }
+
+    /**
+     * WordPress answered "400, status" to the list of partners in any status: at that moment the
+     * request had no right to edit partners. Nearly always it ran as nobody, not as a user without
+     * the right, and the answer is the same for both. One signed request to an address the plugin
+     * never allows tells which: the plugin refuses it by name when the signature reaches it, and
+     * WordPress says "not logged in" when it does not.
+     */
+    private function draftsRefused(): string
+    {
+        $said = 'WordPress on properx.org did not show the portal the draft partners (400, status)';
+
+        if (blank(config('portal.partner_area.site_api.signing_secret'))) {
+            return $said.': it did not take the request as signed in. The host may remove the Authorization header (set PARTNER_SITE_SIGNING_SECRET to sign requests instead), or the application password\'s user lacks the Partner Staff role.';
+        }
+
+        try {
+            $code = (string) $this->client()->get('users/me', ['_fields' => 'id'])->json('code');
+        } catch (Throwable) {
+            $code = '';
+        }
+
+        return match (true) {
+            $code === 'ppx_signature_route' => $said.': the site accepted the signature, but the request ran without the Partner Staff user\'s rights. Update ProPerX Partner Pages there to 1.5.2 or later. If it already is, deactivate and activate it to restore the role\'s rights.',
+            Str::startsWith($code, 'ppx_signature_') => $this->refusal(401, $code),
+            $code === 'rest_not_logged_in' => $said.': the portal\'s signature did not reach the plugin. Either ProPerX Partner Pages there is older than 1.4.0 or inactive, or the X-PPX headers are removed on the way to WordPress.',
+            default => $said.': the request did not run as a user who may edit partners. Check Partners > Portal connection there.',
+        };
     }
 
     private function problem(PartnerCode $partner): ?string
@@ -235,10 +269,16 @@ class PartnerPagePublisher
     /**
      * @param  string  $code  WordPress's own error code, when it answered in JSON. The plugin's
      *                        ppx_signature_* codes say why a signed request was refused.
+     * @param  bool  $notWordPress  The answer was not WordPress's JSON: something in front of it
+     *                              (the host's security check) answered instead.
+     * @param  array<int, int|string>  $params  The request fields WordPress named as invalid (names only).
      */
-    private function refusal(int $status, string $code = ''): string
+    private function refusal(int $status, string $code = '', bool $notWordPress = false, array $params = []): string
     {
         $signed = filled(config('portal.partner_area.site_api.signing_secret'));
+        // WordPress's code is shown to staff: keep it to what a code can be.
+        $shown = Str::limit((string) preg_replace('/[^a-z0-9_]/', '', Str::lower($code)), 60, '');
+        $fields = Str::limit((string) preg_replace('/[^a-z0-9_, ]/', '', Str::lower(implode(', ', $params))), 80, '');
 
         return match (true) {
             $code === 'ppx_signature_not_set_up' => 'properx.org does not accept signed requests yet: set the secret and the user in WordPress (Partners > Portal connection).',
@@ -247,8 +287,11 @@ class PartnerPagePublisher
             $code === 'ppx_signature_replayed', $code === 'ppx_signature_route', $code === 'ppx_signature_needs_https' => "properx.org refused the signed request ({$code}).",
             $signed && in_array($code, ['rest_cannot_create', 'rest_forbidden_context', 'rest_not_logged_in'], true) => 'properx.org did not recognize the signed request: is ProPerX Partner Pages 1.4.0 or later active there?',
             $status === 401 => 'properx.org refused the sign-in (401). Check the application password (PARTNER_SITE_API_USER, PARTNER_SITE_API_PASSWORD).',
+            $status === 403 && $notWordPress => 'The host of properx.org stopped the request before WordPress saw it (403, its security check). Ask the host to allow the portal\'s outbound addresses to reach /wp-json/.',
+            $status === 403 && $shown !== '' => "WordPress on properx.org refused the request (403, {$shown}): the user the portal acts as there may not do this. Give that user the Partner Staff role.",
             $status === 403 => 'properx.org refused the request (403): the WordPress user may not manage partners, or the site\'s security check stopped the portal.',
             $status === 404 => 'properx.org has no partner address (404): is the ProPerX Partner Pages plugin active there?',
+            $shown !== '' => "properx.org answered with an error ({$status}, {$shown}".($fields !== '' ? ": {$fields}" : '').'). Check Partners in WordPress before trying again.',
             default => "properx.org answered with an error ({$status}). Check Partners in WordPress before trying again.",
         };
     }

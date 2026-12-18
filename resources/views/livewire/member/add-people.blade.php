@@ -24,7 +24,7 @@
             <div class="ppx-add__review" id="add-people-review" tabindex="-1">
                 <p>
                     {{ $review['added'] }} {{ $review['added'] === 1 ? 'person' : 'people' }} to add
-                    ({{ $review['producers'] }} {{ $review['producers'] === 1 ? 'producer' : 'producers' }}, {{ $review['employees'] }} {{ $review['employees'] === 1 ? 'employee' : 'employees' }}):
+                    ({{ $review['producers'] }} {{ $review['producers'] === 1 ? 'producer' : 'producers' }}@if ($review['employees'] > 0 || \App\Enums\PersonType::employeesEnabled()), {{ $review['employees'] }} {{ $review['employees'] === 1 ? 'employee' : 'employees' }}@endif):
                     your agency goes from {{ $review['before'] }} to {{ $review['after'] }} people.
                     @if (($review['seats_after'] ?? 0) === ($review['seats_before'] ?? -1))
                         Your agency is already billed for {{ $review['seats_after'] }} members (the minimum), so they add nothing to the price.

@@ -79,7 +79,7 @@
             <h3 class="section-title">People</h3>
             <button type="button" class="link" wire:click="goTo(5)">Edit<span class="sr-only"> people</span></button>
         </div>
-        <p class="review-counts">{{ $plural($people->headcount(), 'person', 'people') }}: {{ $plural($counts['producers'], 'licensed producer', 'licensed producers') }} (the principal included), {{ $plural($counts['employees'], 'agency employee', 'agency employees') }}</p>
+        <p class="review-counts">{{ $plural($people->headcount(), 'person', 'people') }}: {{ $plural($counts['producers'], 'licensed producer', 'licensed producers') }} (the principal included){{ $counts['employees'] > 0 || \App\Enums\PersonType::employeesEnabled() ? ', '.$plural($counts['employees'], 'agency employee', 'agency employees') : '' }}</p>
         <details class="review-people">
             <summary>Show everyone</summary>
             <ol>

@@ -361,10 +361,11 @@ class MemberProfile extends Resource
                 ->hideFromIndex(),
 
             Select::make('Person Type')
-                ->options(self::enumOptions(PersonType::cases()))
+                // While agency employees are off, only a profile that already is one keeps that choice.
+                ->options(self::enumOptions($personTypes = array_values(array_filter(PersonType::cases(), fn (PersonType $type) => in_array($type, PersonType::offered(), true) || $this->resource->person_type === $type))))
                 ->displayUsingLabels()
                 ->nullable()
-                ->rules('nullable', Rule::enum(PersonType::class))
+                ->rules('nullable', Rule::enum(PersonType::class), Rule::in(array_map(fn (PersonType $type) => $type->value, $personTypes)))
                 ->help('Agency employees have no NPN and can join only through an agency.')
                 ->readonly($readonlyForMembers)
                 ->hideFromIndex(),

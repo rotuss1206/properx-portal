@@ -7,7 +7,11 @@
 @php
     $people = $this->people;
     $editing = isset($people->rows[$people->editing]);
-    $isProducer = ($people->entry['type'] ?? '') === \App\Enums\PersonType::LicensedProducer->value;
+    // Licensed producers only while agency employees are off: the chooser is hidden then, unless the
+    // person in the form is an employee (an earlier draft), who must be changed or removed.
+    $entryType = \App\Livewire\AgencyRegistration\PeopleForm::tidy($people->entry)['type'];
+    $showTypes = count($typeChoices) > 1 || ! isset($typeChoices[$entryType]);
+    $isProducer = $entryType === \App\Enums\PersonType::LicensedProducer->value;
     $fields = ['type' => 'Person type', 'first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'npn' => 'NPN', 'license_state' => 'State', 'license_number' => 'License number', 'license_types' => 'License type', 'license_type_other' => 'Other license type', 'license_file' => 'License copy'];
     $entryTypes = (array) ($people->entry['license_types'] ?? []);
     $field = fn (string $name) => $errors->first('people.entry.'.$name);
@@ -16,7 +20,7 @@
     <x-slot:action><span class="ppx-card__note">{{ $listNote }}</span></x-slot:action>
 
     @if ($people->rows === [])
-        <x-ppx.empty-state icon="profile" title="Nobody on the list yet" text="Add each licensed producer and agency employee below, or upload a CSV. Everyone gets an email invitation once the payment goes through." />
+        <x-ppx.empty-state icon="profile" title="Nobody on the list yet" :text="'Add each licensed producer'.(\App\Enums\PersonType::employeesEnabled() ? ' and agency employee' : '').' below, or upload a CSV. Everyone gets an email invitation once the payment goes through.'" />
     @else
         <ol class="ppx-add__list">
             @foreach ($people->rows as $index => $row)
@@ -80,10 +84,11 @@
     <h3 class="ppx-visually-hidden" id="person-form-title" tabindex="-1">{{ $editing ? 'Edit person' : 'Add a person' }}</h3>
     <div class="ppx-form">
         @error('people.entry')<p class="ppx-field__error">{{ $message }}</p>@enderror
+        @if ($showTypes)
         <div class="ppx-form__row" role="radiogroup" aria-labelledby="people-entry-type-label">
             <span class="ppx-form__label" id="people-entry-type-label">Person type</span>
             <div class="ppx-form__control ppx-add__types">
-                @foreach ($personTypes as $value => $label)
+                @foreach ($typeChoices as $value => $label)
                     <label class="ppx-check">
                         <input type="radio" name="people-entry-type" wire:model.live="people.entry.type" value="{{ $value }}">
                         <span><strong>{{ $label }}</strong> · {{ $value === 'licensed_producer' ? 'holds a resident insurance license (NPN)' : 'works for the agency, no license' }}</span>
@@ -92,6 +97,7 @@
                 @if ($field('type'))<p class="ppx-field__error">{{ $field('type') }}</p>@endif
             </div>
         </div>
+        @endif
         @foreach (['first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email'] as $name => $label)
             <div class="ppx-form__row">
                 <label class="ppx-form__label" for="people-entry-{{ $name }}">{{ $label }}</label>
@@ -147,12 +153,12 @@
                 </div>
             @endif
             <div class="ppx-form__row">
-                <label class="ppx-form__label" for="people-entry-license_file">Copy of the license</label>
+                <label class="ppx-form__label" for="people-entry-license_file">Copy of the license @unless (\App\Support\LicenseCopy::required())(optional)@endunless</label>
                 <div class="ppx-form__control">
                     @if (($people->entry['license_file_name'] ?? '') !== '')<p class="ppx-field__hint"><x-ppx.badge variant="success" :dot="false">Uploaded</x-ppx.badge> {{ $people->entry['license_file_name'] }}</p>@endif
                     <input id="people-entry-license_file" type="file" wire:model="licenseUpload" accept="{{ \App\Services\Documents\DocumentVault::acceptedExtensions() }}">
                     <p class="ppx-field__hint" wire:loading wire:target="licenseUpload">Uploading…</p>
-                    @if ($field('license_file'))<p class="ppx-field__error">{{ $field('license_file') }}</p>@else<p class="ppx-field__hint">PDF, JPG or PNG, up to 10 MB. ProPerX checks it before the license is verified.</p>@endif
+                    @if ($field('license_file'))<p class="ppx-field__error">{{ $field('license_file') }}</p>@else<p class="ppx-field__hint">PDF, JPG or PNG, up to 10 MB. ProPerX checks it before the license is verified.@unless (\App\Support\LicenseCopy::required()) The person can also upload it after signing in.@endunless</p>@endif
                 </div>
             </div>
         @endif

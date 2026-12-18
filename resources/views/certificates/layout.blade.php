@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"@if (\App\Support\PortalLook::v2()) class="{{ \App\Support\PortalLook::HTML_CLASS }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,12 +8,13 @@
     @include('partials.favicons')
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('tokens.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('components.css') }}">
+    @include('partials.type-v2')
     <style>
         :root { --navy: #0a2d4b; --gold: #f0c846; --muted: #5f7185; }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
-               font-family: 'Open Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--ppx-page); color: #1f2937; }
-        h1 { font-family: 'Poppins', system-ui, sans-serif; font-weight: 600; color: var(--navy); }
+               font-family: var(--ppx-font-text); background: var(--ppx-page); color: #1f2937; }
+        h1 { font-family: var(--ppx-font-display); font-weight: var(--ppx-weight-display); color: var(--navy); }
         .verify-form { display: grid; gap: 14px; justify-items: start; margin-top: 18px; }
         .verify-form .ppx-field { width: 100%; }
         .verify-form .ppx-field__error { margin: -6px 0 0; }

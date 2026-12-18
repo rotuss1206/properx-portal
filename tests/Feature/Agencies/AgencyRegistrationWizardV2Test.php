@@ -409,6 +409,17 @@ class AgencyRegistrationWizardV2Test extends TestCase
             ->assertDontSeeHtml('id="person-form"');
     }
 
+    public function test_the_people_screen_asks_for_the_license_copy_only_while_it_is_required(): void
+    {
+        $wizard = $this->wizardAt(5)
+            ->assertSee('license number and license type. NPN is optional.')
+            ->assertDontSee('copy of their license');
+
+        config(['agency.require_license_copy' => true]);
+
+        $wizard->call('openPersonForm')->assertSee('license type and a copy of their license (PDF, JPG or PNG). NPN is optional.');
+    }
+
     public function test_the_people_screen_lists_added_people_and_continues_from_the_price_card(): void
     {
         $this->wizardAt(5)

@@ -112,7 +112,10 @@ class PartnerCode extends Resource
             Number::make('Agencies', 'agencies_count')->onlyOnIndex()->sortable(),
 
             // Results as the partner sees them (App\Partner\PartnerResults).
-            Text::make('Opted In', fn () => $this->resultLine('opted_in'))->onlyOnDetail(),
+            // Shown once SmartMode CRM reports opt-ins (portal.partner_area.opt_ins).
+            Text::make('Opted In', fn () => $this->resultLine('opted_in'))
+                ->onlyOnDetail()
+                ->canSee(fn () => (bool) config('portal.partner_area.opt_ins')),
 
             Text::make('Joined As Members', fn () => $this->resultLine('joined'))->onlyOnDetail(),
 

@@ -25,6 +25,7 @@ final class AgencyPage
         'not_accepted' => 'Not set up',
         'needs_attention' => 'Needs attention',
         'pending_review' => 'Pending review',
+        'license_copy' => 'License copy needed',
         'inactive' => 'Inactive',
         'leaving' => 'Leaving',
     ];
@@ -75,12 +76,13 @@ final class AgencyPage
     }
 
     /**
-     * @return Collection<int, array{id: int, name: string, first_name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}>
+     * @return Collection<int, array{id: int, name: string, first_name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, copy_needed: bool, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}>
      */
     public function people(string $filter = 'all'): Collection
     {
         $people = $this->agency->members()
             ->with(['user:id,email', 'invitations' => fn ($query) => $query->latest('sent_at')->limit(1)])
+            ->withCount('licenseCopies')
             ->orderByRaw('user_id = ? desc', [$this->agency->principal_user_id])
             ->orderBy('last_name')
             ->orderBy('first_name')
@@ -122,13 +124,14 @@ final class AgencyPage
     }
 
     /**
-     * @return array{id: int, name: string, first_name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}
+     * @return array{id: int, name: string, first_name: string, email: ?string, type: string, principal: bool, invite: string, invite_variant: string, license: ?string, license_variant: ?string, reason: ?string, copy_needed: bool, account: string, account_variant: string, can_resend: bool, resend_after: ?CarbonInterface, filters: list<string>}
      */
     private function row(MemberProfile $profile): array
     {
         $verification = $profile->isAgencyEmployee() ? null : ($profile->license_verification ?? LicenseVerification::PendingReview);
         $invite = $profile->invite_status ?? InviteStatus::Pending;
         $resendAfter = $this->mayResend($profile) ? $this->resendAfter($profile) : null;
+        $copyNeeded = $profile->needsLicenseCopy($profile->license_copies_count);
 
         return [
             'id' => $profile->getKey(),
@@ -147,6 +150,8 @@ final class AgencyPage
                 null => null,
             },
             'reason' => $verification === LicenseVerification::NeedsAttention ? $profile->license_verification_note : null,
+            // Enrolled without a license copy: the person is asked for it when they sign in.
+            'copy_needed' => $copyNeeded,
             'account' => ($profile->status ?? MemberStatus::Active)->label(),
             'account_variant' => $profile->status === MemberStatus::Inactive ? 'danger' : 'success',
             'can_resend' => $this->mayResend($profile),
@@ -158,6 +163,7 @@ final class AgencyPage
                 $invite !== InviteStatus::AccountActive ? 'not_accepted' : null,
                 $verification === LicenseVerification::NeedsAttention ? 'needs_attention' : null,
                 $verification === LicenseVerification::PendingReview ? 'pending_review' : null,
+                $copyNeeded ? 'license_copy' : null,
                 $profile->status === MemberStatus::Inactive ? 'inactive' : null,
                 $profile->removal_effective_at !== null ? 'leaving' : null,
             ])),

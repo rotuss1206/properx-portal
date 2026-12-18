@@ -11,6 +11,7 @@ use App\Enums\MemberStatus;
 use App\Enums\MemberType;
 use App\Enums\PaymentStatus;
 use App\Enums\PersonType;
+use App\Enums\VerificationStatus;
 use App\Models\Concerns\HasBlindIndexes;
 use App\Observers\MemberProfileObserver;
 use Carbon\CarbonInterface;
@@ -379,6 +380,34 @@ class MemberProfile extends Model
     public function licenseDocuments(): HasMany
     {
         return $this->hasMany(LicenseDocument::class, 'user_id', 'user_id');
+    }
+
+    /**
+     * A copy of a license on file: a license document (resident or non-resident; one from before the
+     * types existed counts too) that staff have not rejected.
+     *
+     * @return HasMany<LicenseDocument, $this>
+     */
+    public function licenseCopies(): HasMany
+    {
+        return $this->licenseDocuments()
+            ->where(fn (Builder $query) => $query->whereNull('document_type')->orWhereIn('document_type', LicenseDocument::LICENSE_TYPES))
+            ->where('verification_status', '!=', VerificationStatus::Rejected->value);
+    }
+
+    /**
+     * Enrolled without a license copy (optional while enrolling since December 2026) and not yet
+     * verified by staff: the member area asks for the copy (App\Support\LicenseCopyNotice). Never
+     * agency employees, who hold no license. $copies: the number of licenseCopies() when a list has
+     * counted them already.
+     */
+    public function needsLicenseCopy(?int $copies = null): bool
+    {
+        if ($this->isAgencyEmployee() || $this->license_verification === LicenseVerification::Verified) {
+            return false;
+        }
+
+        return $copies === null ? ! $this->licenseCopies()->exists() : $copies === 0;
     }
 
     /**

@@ -26,6 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Nova\Notifications\NovaNotification;
 use Tests\Concerns\CreatesPortalUsers;
@@ -294,6 +295,44 @@ class AgencyInvitationTest extends TestCase
         $this->get(route('member.dashboard'))->assertOk();
         // Spent: the link now says the account is set up.
         $this->get(route('join.invitation', $token))->assertGone()->assertSee('Your account is already set up')->assertDontSee('Ask for a new invitation');
+    }
+
+    /**
+     * The portal's look (AGENCY_WIZARD_V2) changes only the layout: the same forms, actions and masks.
+     */
+    public function test_the_pages_follow_the_portal_look_with_the_same_forms(): void
+    {
+        config(['portal.registration.wizard_v2' => $this->newLook]);
+        Notification::fake();
+        $this->inviteEveryone();
+        $token = $this->tokenFor($this->producer->user);
+
+        $this->assertLook($this->get(route('join.invitation', $token))->assertOk())
+            ->assertSee('action="'.route('join.invitation.password', $token).'"', false)
+            ->assertSee('name="password_confirmation"', false);
+        $this->assertLook($this->get(route('join.invitation', str_repeat('a', 48)))->assertGone());
+
+        $this->post(route('join.invitation.password', $token), ['password' => 'a-long-new-password', 'password_confirmation' => 'a-long-new-password']);
+        $this->giveTwoFactor($this->producer->user);
+
+        $this->assertLook($this->get(route('join.invitation.complete'))->assertOk())
+            ->assertSee('action="'.route('join.invitation.accept').'"', false)
+            ->assertSee('data-jv2-mask="phone"', false)
+            ->assertSee('data-jv2-mask="npn"', false)
+            ->assertSee('portal/join-masks.js', false);
+    }
+
+    protected bool $newLook = false;
+
+    private function assertLook(TestResponse $response): TestResponse
+    {
+        if ($this->newLook) {
+            return $response->assertSee('portal/join-v2.css', false)->assertSee('class="jv2-legacy"', false)
+                ->assertSee('Your ProPerX Alliance membership');
+        }
+
+        return $response->assertDontSee('join-v2.css', false)->assertDontSee('jv2-legacy', false)
+            ->assertSee('<h1>Your ProPerX Alliance membership</h1>', false);
     }
 
     public function test_an_employee_checks_contacts_only(): void

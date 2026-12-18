@@ -4,10 +4,14 @@ namespace App\Nova;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Nova\Actions\ResendActivationEmail;
 use App\Nova\Concerns\AuthorizesUserResource;
 use App\Nova\Concerns\ManagesAccountAccess;
+use App\Nova\Filters\MemberAccountSetup;
+use App\Services\Members\ActivationEmails;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Laravel\Nova\Auth\PasswordValidationRules;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\DateTime;
@@ -117,6 +121,19 @@ class Member extends Resource
 
     public function actions(NovaRequest $request): array
     {
-        return $this->accountAccessActions();
+        $mayUpdate = fn (Request $request) => static::viewerIsStaff($request) && $request->user()->can('members.update');
+
+        return [
+            ResendActivationEmail::make()
+                ->canSee(fn (Request $request) => $mayUpdate($request)
+                    && (! $this->resource instanceof User || ! $this->resource->exists || ActivationEmails::needed($this->resource) !== null))
+                ->canRun($mayUpdate),
+            ...$this->accountAccessActions(),
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [new MemberAccountSetup];
     }
 }

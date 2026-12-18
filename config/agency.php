@@ -18,14 +18,21 @@ return [
     // for two. Billable members = max(this, people billed); see AgencyPricingService::billableSeats().
     'minimum_headcount' => 2,
 
+    // Whether agencies can add agency employees (W2, no license). Off until the trust covers W2
+    // employees: only licensed producers can be added in the wizard (both looks), on Activate and
+    // Add people, by CSV and by staff's "Move to agency". People already enrolled as employees stay.
+    'employees_enabled' => (bool) env('AGENCY_EMPLOYEES_ENABLED', false),
+
     // Whether agency employees (W2, no license) are billed like licensed producers. false: they count
     // toward the minimum only, and the agency pays for its producers (at least the minimum). Waiting for
     // the client's answer; true is the behaviour so far.
     'bill_employees' => (bool) env('AGENCY_BILL_EMPLOYEES', true),
 
-    // Licensed producers need a copy of their license (PDF, JPG or PNG) before the agency can pay
-    // (wizard and "Add people"). Relaxed by setting AGENCY_REQUIRE_LICENSE_COPY=false.
-    'require_license_copy' => (bool) env('AGENCY_REQUIRE_LICENSE_COPY', true),
+    // Whether licensed producers need a copy of their license (PDF, JPG or PNG) before the agency can
+    // pay (wizard, Activate and "Add people"). Off (the client's decision, December 2026): the copy is
+    // optional while enrolling, and a person without one is asked for it in the member area
+    // (App\Support\LicenseCopyNotice). AGENCY_REQUIRE_LICENSE_COPY=true brings the rule back.
+    'require_license_copy' => (bool) env('AGENCY_REQUIRE_LICENSE_COPY', false),
 
     // The Stripe product the six prices belong to (created in a test account by
     // `php artisan app:stripe:agency-prices --create`), and their currency.

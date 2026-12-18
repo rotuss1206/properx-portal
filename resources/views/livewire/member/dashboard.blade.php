@@ -2,6 +2,29 @@
     <x-ppx.tabs :tabs="$tabs" :current="$tab" label="Dashboard sections" />
 
     @if ($tab === 'overview')
+        {{-- News from ProPerX (App\Member\Announcements): staff write it in Nova; plain text and one https link. --}}
+        @if ($announcements->isNotEmpty())
+            <x-ppx.card title="News from ProPerX">
+                <ul class="ppx-news">
+                    @foreach ($announcements as $item)
+                        <li class="ppx-news__item">
+                            <p class="ppx-news__head">
+                                <strong class="ppx-news__title">{{ $item['title'] }}</strong>
+                                @if ($item['new'])
+                                    <x-ppx.badge variant="success" :dot="false">New</x-ppx.badge>
+                                @endif
+                                <time class="ppx-news__date" datetime="{{ $item['at']->toDateString() }}">{{ $item['at']->format('j M Y') }}</time>
+                            </p>
+                            <p class="ppx-news__body">{!! nl2br(e($item['body'])) !!}</p>
+                            @if ($item['url'])
+                                <a class="ppx-link" href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer">{{ $item['label'] }}<span class="ppx-visually-hidden"> (opens in a new tab)</span></a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ppx.card>
+        @endif
+
         <div class="ppx-stats">
             {{-- Membership --}}
             <section class="ppx-stat ppx-stat--hero" aria-labelledby="ppx-stat-membership">
@@ -30,6 +53,9 @@
                             <span>{{ $license['state'] }}</span>
                         @endif
                     </p>
+                    @if ($license['copyNeeded'] ?? false)
+                        <p class="ppx-stat__note">No copy of your license on file. <a href="{{ route('member.license-documents.upload') }}">Upload your license</a></p>
+                    @endif
                     @if ($license['reason'])
                         <p class="ppx-stat__note">{{ $license['reason'] }}
                             @if ($license['fixByDocument'] ?? false)
@@ -86,6 +112,23 @@
             </x-ppx.card>
         @endif
 
+        {{-- The way to the Benefits tab from the page people land on. --}}
+        @if ($benefits !== [])
+            <x-ppx.card title="Your member benefits">
+                <x-slot:action>
+                    <a class="ppx-link" href="?tab=benefits" wire:click.prevent="show('benefits')">View and enroll</a>
+                </x-slot:action>
+                <ul class="ppx-benefit-list">
+                    @foreach ($benefits as $benefit)
+                        <li class="ppx-benefit-list__item">
+                            <span class="ppx-benefit-list__icon"><x-member.icon :name="$benefit['icon'] ?? 'badge-check'" class="ppx-benefit-list__svg" /></span>
+                            <span>{{ $benefit['title'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ppx.card>
+        @endif
+
         <x-ppx.card title="Recent documents">
             <x-slot:action>
                 <a class="ppx-link" href="?tab=documents" wire:click.prevent="show('documents')">View all</a>
@@ -139,6 +182,9 @@
                     </div>
                     <h3 class="ppx-benefit__title">{{ $benefit['title'] }}</h3>
                     <p class="ppx-benefit__text">{{ $benefit['description'] ?? '' }}</p>
+                    @if (! empty($benefit['note']))
+                        <p class="ppx-benefit__note">{{ $benefit['note'] }}</p>
+                    @endif
                     @if (! empty($benefit['url']))
                         <a class="ppx-link" href="{{ $benefit['url'] }}" target="_blank" rel="noopener noreferrer">Learn more</a>
                     @endif
@@ -149,7 +195,7 @@
                                 <x-ppx.button variant="primary" size="small" :href="$benefit['enroll_url']" target="_blank" rel="noopener noreferrer">Enroll<span class="ppx-visually-hidden"> in {{ $benefit['title'] }} (opens in a new tab)</span></x-ppx.button>
                             @endif
                             @if (! empty($benefit['plan_url']))
-                                <x-ppx.button variant="secondary" size="small" :href="$benefit['plan_url']" target="_blank" rel="noopener noreferrer">Choose a Plan<span class="ppx-visually-hidden"> for {{ $benefit['title'] }} (opens in a new tab)</span></x-ppx.button>
+                                <x-ppx.button variant="outline" size="small" :href="$benefit['plan_url']" target="_blank" rel="noopener noreferrer">View plan options<span class="ppx-visually-hidden"> for {{ $benefit['title'] }} (opens in a new tab)</span></x-ppx.button>
                             @endif
                         </div>
                     @endif

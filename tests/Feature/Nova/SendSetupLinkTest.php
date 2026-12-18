@@ -130,6 +130,34 @@ class SendSetupLinkTest extends TestCase
         $this->assertSame(0, MemberSetupLink::query()->count());
     }
 
+    /**
+     * The portal's look (AGENCY_WIZARD_V2) changes only the layout: the same form and action.
+     */
+    public function test_the_pages_follow_the_portal_look_with_the_same_form(): void
+    {
+        config(['portal.registration.wizard_v2' => $this->newLook]);
+        Notification::fake();
+        $this->send($this->member);
+        $token = $this->tokenFor($this->member);
+
+        $this->assertLook($this->get(route('join.setup', $token))->assertOk())
+            ->assertSee('action="'.route('join.setup.password', $token).'"', false)
+            ->assertSee('name="password_confirmation"', false);
+        $this->assertLook($this->get(route('join.setup', str_repeat('a', 48)))->assertGone());
+    }
+
+    protected bool $newLook = false;
+
+    private function assertLook(TestResponse $response): TestResponse
+    {
+        if ($this->newLook) {
+            return $response->assertSee('portal/join-v2.css', false)->assertSee('class="jv2-legacy"', false);
+        }
+
+        return $response->assertDontSee('join-v2.css', false)->assertDontSee('jv2-legacy', false)
+            ->assertSee('<h1>Your ProPerX Alliance membership</h1>', false);
+    }
+
     public function test_only_staff_who_can_update_members_send_links(): void
     {
         Notification::fake();

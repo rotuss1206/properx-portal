@@ -3,6 +3,7 @@
 namespace App\Livewire\Member;
 
 use App\Member\ActivityFeed;
+use App\Member\Announcements;
 use App\Member\DocumentList;
 use App\Member\Overview;
 use Illuminate\Contracts\View\View;
@@ -10,8 +11,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Tabs of the member dashboard: Overview, Documents,
- * Activity and, once the catalogue is configured, Benefits. Only the tab and the document
+ * Tabs of the member dashboard: Overview, Benefits (once the catalogue is configured; the
+ * Overview points to it and the menu has an item for it), Documents and Activity. Only the tab and the document
  * filter travel to the browser; everything else is read for the signed-in member on each
  * render (no member data in public properties). The tabs are links too, so they work without
  * JavaScript (?tab=, ?filter=).
@@ -31,9 +32,9 @@ class Dashboard extends Component
     {
         return array_filter([
             'overview' => 'Overview',
+            'benefits' => self::benefits() !== [] ? 'Benefits' : null,
             'documents' => 'Documents',
             'activity' => 'Activity',
-            'benefits' => self::benefits() !== [] ? 'Benefits' : null,
         ]);
     }
 
@@ -90,6 +91,7 @@ class Dashboard extends Component
             'documents' => $this->tab === 'documents' ? DocumentList::for($user, $this->filter) : collect(),
             'activity' => $this->tab === 'activity' ? ActivityFeed::for($user) : collect(),
             'benefits' => self::benefits(),
+            'announcements' => $this->tab === 'overview' ? Announcements::current() : collect(),
         ]);
     }
 }

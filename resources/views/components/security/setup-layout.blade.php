@@ -13,7 +13,7 @@
     'email' => [1 => 'Choose', 2 => 'Enter code', 3 => 'Save codes'],
 ][$method] ?? [])
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"@if (\App\Support\PortalLook::v2()) class="{{ \App\Support\PortalLook::HTML_CLASS }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('tokens.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('components.css') }}">
     <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url('setup-2fa.css') }}">
+    @include('partials.type-v2')
     <script src="{{ \App\Support\PortalAsset::url('passkey.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('setup-2fa.js') }}" defer nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
 </head>

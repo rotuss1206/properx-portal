@@ -73,6 +73,19 @@ class AgencyAreaV2Test extends AgencyAreaTest
         $this->get(route('member.agency', ['remove' => $this->principal->memberProfile->id]))->assertOk()->assertDontSee('role="dialog"', false);
     }
 
+    public function test_agency_employees_are_not_offered_while_they_are_off(): void
+    {
+        config(['agency.employees_enabled' => false]);
+        $this->employee->forceFill(['agency_id' => null])->saveQuietly();
+        $this->producer->forceFill(['agency_id' => null])->saveQuietly();
+        $this->agency->syncHeadcount();
+
+        $this->actingAs($this->principal)->get(route('member.agency'))->assertOk()
+            ->assertSee('portal/agency-v2.css', false)
+            ->assertSee('Adding another licensed producer up to that number costs nothing extra.')
+            ->assertDontSee('W2');
+    }
+
     public function test_a_failed_save_shows_the_fields_to_fix(): void
     {
         $this->producer->forceFill(['license_verification' => LicenseVerification::Verified])->saveQuietly();

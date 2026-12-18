@@ -3,6 +3,7 @@
 namespace App\Partner;
 
 use App\Models\PartnerCode;
+use App\Support\HealthEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
 
@@ -24,6 +25,8 @@ final class PartnerPdf
             'month' => $month,
             'totals' => $results->counts,
             'healthEnrollment' => (bool) config('portal.partner_area.health_enrollment'),
+            'healthStatus' => HealthEnrollment::forPartners(),
+            'optIns' => (bool) config('portal.partner_area.opt_ins'),
             'generatedOn' => now(config('portal.schedule_timezone'))->format('F j, Y'),
         ]);
     }

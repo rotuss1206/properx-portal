@@ -1,7 +1,7 @@
 /*
  * My agency and Add people in the enrollment's new look (AGENCY_WIZARD_V2; Figma "Agency dashboard": 12:2, 12:232,
  * 12:499, 13:2), inside the member area's shell. Builds on join-v2.css (fonts, tokens, buttons, fields, badges,
- * notices); everything here sits under .pav2.
+ * notices); everything here sits under .pav2. The sidebar and header take the new type from type-v2.css.
  *
  * Sections: page, cards, people table, billing and profile, dialogs, add people, small screens.
  */
@@ -21,7 +21,7 @@
 
 /* Cards */
 .pav2-card { padding: 22px 20px 24px; border: 1px solid var(--jv2-line-row); }
-.pav2 .pav2-card h2 { font: 700 22px/33px var(--jv2-heading); color: var(--jv2-navy); }
+.pav2 .pav2-card h2 { font: 700 20px/30px var(--jv2-heading); color: var(--jv2-navy); }
 .pav2-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .pav2-count { font: 500 16px/24px var(--jv2-sans); color: var(--jv2-muted); }
 .pav2-add { min-height: 42px; padding: 8px 20px; }
@@ -41,7 +41,7 @@
 
 .pav2-table { width: calc(100% + 40px); margin: 0 -20px; border-collapse: collapse; }
 .pav2-table th { padding: 12px 10px 10px; background: var(--jv2-soft); border-bottom: 1px solid var(--jv2-line-row);
-                 font: 500 13px/19.5px var(--jv2-sans); color: var(--jv2-muted); text-align: left; white-space: nowrap; }
+                 font: 600 13px/19.5px var(--jv2-sans); color: var(--jv2-muted); text-align: left; white-space: nowrap; }
 .pav2-table td { padding: 13px 10px; border-top: 1px solid var(--jv2-line-row); vertical-align: middle; font-size: 15px; line-height: 22.5px; color: var(--jv2-ink); }
 .pav2-table th:first-child, .pav2-table td:first-child { padding-left: 20px; }
 .pav2-table th:last-child, .pav2-table td:last-child { padding-right: 20px; }
@@ -57,7 +57,7 @@
 .pav2-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
 .pav2-actions form { margin: 0; }
 .pav2-btn-row { display: inline-flex; align-items: center; min-height: 38px; padding: 7px 13px; border: 1px solid var(--jv2-line-input); border-radius: 8px;
-                background: var(--jv2-white); font: 500 15px/22.5px var(--jv2-sans); color: var(--jv2-text); text-decoration: none; cursor: pointer; white-space: nowrap; }
+                background: var(--jv2-white); font: 600 14px/21px var(--jv2-sans); color: var(--jv2-text); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .pav2 a.pav2-btn-row { color: var(--jv2-text); text-decoration: none; }
 .pav2-btn-row:hover { border-color: var(--jv2-navy); color: var(--jv2-navy); }
 
@@ -123,10 +123,8 @@
 .pav2-add-actions { display: inline-flex; gap: 4px; }
 .pav2-next { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 
-/* Small screens: the table becomes cards; dialogs fill the screen */
-@media (max-width: 767px) {
-    .pav2-card { padding: 18px 16px 20px; }
-    .pav2-search { flex-basis: 100%; }
+/* Up to 1100px the people table becomes cards: five columns and the row actions leave the names too little room. */
+@media (max-width: 1100px) {
     .pav2-table { width: 100%; margin: 0; }
     .pav2-table, .pav2-table tbody, .pav2-table tr, .pav2-table td { display: block; }
     .pav2-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
@@ -138,6 +136,19 @@
     .pav2-table td.is-empty { display: none; }
     .pav2-actions { justify-content: flex-start; }
     .pav2-m-label { display: block; font-size: 13px; line-height: 19.5px; color: var(--jv2-muted); }
+}
+
+/* Tablets: each card keeps the person on top and the three statuses side by side. */
+@media (min-width: 768px) and (max-width: 1100px) {
+    .pav2-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; }
+    .pav2-table td + td { margin-top: 0; }
+    .pav2-table td:first-child, .pav2-table .pav2-cell-actions { grid-column: 1 / -1; }
+}
+
+/* Small screens: dialogs fill the screen */
+@media (max-width: 767px) {
+    .pav2-card { padding: 18px 16px 20px; }
+    .pav2-search { flex-basis: 100%; }
     .pav2-facts { grid-template-columns: 1fr; }
     .pav2-backdrop { padding: 0; align-items: stretch; }
     .pav2-dialog, .pav2-dialog.is-wide { max-width: none; min-height: 100%; border-radius: 0; }

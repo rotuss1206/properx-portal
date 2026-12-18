@@ -7,7 +7,7 @@
     $styles: a page's own stylesheets (file names under public/portal), after the shared ones.
 --}}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"@if (\App\Support\PortalLook::v2()) class="{{ \App\Support\PortalLook::HTML_CLASS }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,6 +23,7 @@
     @foreach ($styles as $style)
         <link rel="stylesheet" href="{{ \App\Support\PortalAsset::url($style) }}">
     @endforeach
+    @include('partials.type-v2')
     {{-- Not deferred: apply the remembered sidebar and panel state before the first paint. --}}
     <script src="{{ \App\Support\PortalAsset::url('member.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
     <script src="{{ \App\Support\PortalAsset::url('notify.js') }}" data-context="{{ $notifyOpen ? 'member-dashboard' : 'member' }}" data-default="{{ $notifyOpen ? 'open' : 'closed' }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}"></script>
@@ -45,6 +46,7 @@
 
         <main class="ppx-member__content" id="ppx-content" tabindex="-1">
             <x-member.membership-banner />
+            <x-member.license-banner />
             {{ $slot }}
         </main>
     </div>

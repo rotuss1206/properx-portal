@@ -16,7 +16,8 @@ use Illuminate\Support\Carbon;
  * agents or members are (client decision, December 2026), so no name or other detail of a person
  * leaves this class. An agency owner sees their own people in the member area, not here.
  *
- * - Opted in: reported by properx.org (PartnerOptIn).
+ * - Opted in: reported by properx.org (PartnerOptIn). Counted while portal.partner_area.opt_ins
+ *   is on (SmartMode CRM reports them); until then the count is 0 and is not shown.
  * - Joined: individual members who applied through the partner (member_profiles.partner_code_id,
  *   the first partner stays) and the people of agencies enrolled with the partner's code, once
  *   the agency's first payment went through.
@@ -51,7 +52,8 @@ final class PartnerResults
         $enrolled = 0;
         $memberEmails = [];
 
-        foreach ($partner->optIns()->get() as $optIn) {
+        // Left out while opt-ins are not shown, so a month with opt-ins only is not listed either.
+        foreach (config('portal.partner_area.opt_ins') ? $partner->optIns()->get() : [] as $optIn) {
             $month = $monthOf($optIn->opted_in_at);
             $optedIn[$month] = ($optedIn[$month] ?? 0) + 1;
         }

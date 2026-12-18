@@ -21,20 +21,35 @@ class EnableAccount extends Action
 
     public $confirmButtonText = 'Enable account';
 
+    /** Shown in place of $confirmText when several accounts are ticked on a list. */
+    public const CONFIRM_SEVERAL = 'Let the selected people sign in again?';
+
     /**
      * @param  Collection<int, User>  $models
      */
     public function handle(ActionFields $fields, Collection $models): ActionResponse
     {
-        $user = $models->first();
+        $actor = request()->user();
+        $allowed = $models->filter(fn (User $user) => Gate::forUser($actor)->allows('disable', $user));
 
-        if ($user === null || ! Gate::forUser(request()->user())->allows('disable', $user)) {
-            return Action::danger('You cannot enable this account.');
+        if ($allowed->isEmpty()) {
+            return Action::danger($models->count() > 1 ? 'You cannot enable these accounts.' : 'You cannot enable this account.');
         }
 
-        return AccountAccess::enable($user)
-            ? Action::message('The account can sign in again.')
-            : Action::danger('This account is not disabled.');
+        $enabled = $allowed->filter(fn (User $user) => AccountAccess::enable($user))->count();
+
+        if ($models->count() === 1) {
+            return $enabled === 1
+                ? Action::message('The account can sign in again.')
+                : Action::danger('This account is not disabled.');
+        }
+
+        $skipped = $models->count() - $enabled;
+
+        return Action::message(
+            ($enabled === 1 ? '1 account' : "{$enabled} accounts").' can sign in again.'
+            .($skipped > 0 ? " {$skipped} skipped (not disabled, or not yours to enable)." : '')
+        );
     }
 
     public function uriKey(): string

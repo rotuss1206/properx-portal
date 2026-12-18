@@ -7,12 +7,16 @@
     $people = $this->people;
     $headcount = $people->headcount();
     $editing = isset($people->rows[$people->editing]);
-    $isProducer = ($people->entry['type'] ?? '') === \App\Enums\PersonType::LicensedProducer->value;
+    // Licensed producers only while agency employees are off: the chooser is hidden then, unless the
+    // person in the form is an employee (an earlier draft), who must be changed or removed.
+    $entryType = \App\Livewire\AgencyRegistration\PeopleForm::tidy($people->entry)['type'];
+    $showTypes = count($typeChoices) > 1 || ! isset($typeChoices[$entryType]);
+    $isProducer = $entryType === \App\Enums\PersonType::LicensedProducer->value;
     $fields = ['type' => 'Person type', 'first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'npn' => 'NPN', 'license_state' => 'State', 'license_number' => 'License number', 'license_types' => 'License type', 'license_type_other' => 'Other license type', 'license_file' => 'License copy'];
     $copyNeeded = \App\Support\LicenseCopy::NEEDED;
 @endphp
 <h2>Add your people</h2>
-<p class="lead">You are person 1. Add each licensed producer and agency employee who joins with you. After payment, everyone gets an email invitation to set up their account.</p>
+<p class="lead">You are person 1. Add each licensed producer{{ \App\Enums\PersonType::employeesEnabled() ? ' and agency employee' : '' }} who joins with you. After payment, everyone gets an email invitation to set up their account.</p>
 
 <p class="sr-only" role="status">{{ $peopleStatus }}</p>
 
@@ -93,7 +97,11 @@
 @if ($people->principalOnly())
     {{-- The client's rule: an agency always pays for at least two members, so adding them costs nothing more. --}}
     <div class="notice-info minimum" id="people-minimum">
+        @if (\App\Enums\PersonType::employeesEnabled())
         <p><strong>Add your W2 employees.</strong> Only you are on the list so far. Agency employees need no license, and your agency pays for at least {{ $minimumHeadcount }} members anyway.</p>
+        @else
+        <p><strong>Add another licensed producer.</strong> Only you are on the list so far, and your agency pays for at least {{ $minimumHeadcount }} members anyway.</p>
+        @endif
         @if ($this->quote?->minimumApplied())
             <p class="minimum-line">{{ $this->quote->minimumLine() }}</p>
         @endif
@@ -165,10 +173,11 @@
     <h3 class="section-title" id="person-form-title" tabindex="-1">{{ $editing ? 'Edit person '.($people->editing + 2) : ($fixingLine ? 'Fix row '.$fixingLine : 'Add a person') }}</h3>
     <x-join.error name="people.entry" />
 
+    @if ($showTypes)
     <fieldset @if ($errors->has('people.entry.type')) aria-describedby="people-entry-type-error" @endif>
         <legend class="label">Person type</legend>
         <div class="choices choices-compact">
-            @foreach ($personTypes as $value => $label)
+            @foreach ($typeChoices as $value => $label)
                 <label class="choice">
                     <input type="radio" name="people-entry-type" wire:model.live="people.entry.type" value="{{ $value }}">
                     <strong>{{ $label }}</strong>
@@ -178,6 +187,7 @@
         </div>
         <x-join.error name="people.entry.type" />
     </fieldset>
+    @endif
 
     <div class="grid grid-2">
         <x-join.input name="people.entry.first_name" wire:keydown.enter.prevent="savePerson" label="First name" required autocomplete="off" maxlength="100" />

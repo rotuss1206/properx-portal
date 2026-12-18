@@ -5,9 +5,10 @@ namespace App\Support;
 use App\Enums\PersonType;
 
 /**
- * The client's rule for agencies: every licensed producer needs a copy of their license (PDF, JPG
- * or PNG, up to 10 MB) before the agency pays, in the enrollment and in "Add people". The one place
- * the rule lives, so it can be relaxed (AGENCY_REQUIRE_LICENSE_COPY=false).
+ * The license copy (PDF, JPG or PNG, up to 10 MB) of an agency's licensed producers, in the
+ * enrollment, Activate and "Add people". Optional since December 2026 (the client's decision): someone
+ * enrolled without one is asked for it in the member area (LicenseCopyNotice). The one place the rule
+ * lives: AGENCY_REQUIRE_LICENSE_COPY=true asks for every producer's copy before the agency pays again.
  */
 final class LicenseCopy
 {

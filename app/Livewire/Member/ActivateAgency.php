@@ -493,6 +493,8 @@ class ActivateAgency extends Component
 
         return view('livewire.member.activate-agency', [
             'personTypes' => collect(PersonType::cases())->mapWithKeys(fn (PersonType $type) => [$type->value => $type->label()])->all(),
+            // The add form's choices: licensed producers only while agency employees are off.
+            'typeChoices' => PersonType::options(),
             'states' => UsStates::ALL,
             'agency' => $agency,
             'quote' => $this->stage === 'review' ? $this->priceFor(null) : null,

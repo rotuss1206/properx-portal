@@ -134,7 +134,7 @@ class PartnerLoginTest extends TestCase
             ->assertOk()
             ->json('resource.fields'))->pluck('value', 'name');
 
-        $this->assertSame('0 this month · 0 to date', $fields['Opted In']);
+        $this->assertArrayNotHasKey('Opted In', $fields); // until SmartMode CRM reports opt-ins
         $this->assertSame('0 this month · 0 to date', $fields['Joined As Members']);
         $this->assertStringContainsString("/partner-results/{$this->partner->id}", $fields['Results']);
         $this->assertSame('https://properx.org/partners/boost/', $fields['Partner Page']);
